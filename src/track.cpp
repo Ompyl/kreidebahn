@@ -1,4 +1,5 @@
 #include "track.h"
+#include "winter.h"
 #include <algorithm>
 
 static Line resampleClosed(const Line &in, float spacing)
@@ -264,7 +265,8 @@ void Track::draw(uint32_t doodleSeed) const
 		x.p = p;
 		x.a = r.range(-.12f, .12f);
 		x.s = r.range(.95f, 1.2f);
-		strokes(path(doodles[r.below(sizeof(doodles) / sizeof(*doodles))]), Pen(fade(DIM, .8f), 2.4f, r.below(50), .6f), x);
+		const char *d = festive ? WINTER_DOODLES[(doodleSeed + used.size() * 3) % WINTER_DOODLE_COUNT] : doodles[r.below(sizeof(doodles) / sizeof(*doodles))];
+		strokes(path(d), Pen(fade(DIM, .8f), 2.4f, r.below(50), .6f), x);
 		used.push_back(p);
 	}
 }

@@ -10,6 +10,7 @@
 #include "../src/game.h"
 #undef private
 #include "../src/sound.h"
+#include "../src/winter.h"
 
 constexpr int PW = 854, PH = 480;
 static float fb[PH][PW][3], canvas[PH][PW][3];
@@ -564,6 +565,28 @@ static void testFiles()
 	for (auto &t : storage::load()) CHECK(t.file < "track900.txt");
 }
 
+static void testWinter()
+{
+	CHECK(!isFestive(2026, 11, 30) && isFestive(2026, 12, 1) && isFestive(2026, 12, 31) && isFestive(2027, 1, 6) && !isFestive(2027, 1, 7));
+	CHECK(!isFestive(2000, 1, 1) && !isFestive(2027, 7, 1)); // clock never set, summer
+	festive = true;
+	Player p(3);
+	p.wait(3);
+	p.see("30_winter_title");
+	p.click("RENNEN FAHREN");
+	p.see("31_winter_select");
+	p.point({180, 150});
+	p.press(BTN_A);
+	p.press(BTN_2);
+	p.click("COMPUTER: 0");
+	p.click("COMPUTER: 1");
+	p.see("32_winter_join");
+	p.press(BTN_PLUS);
+	for (int i = 0; i < 50 * 9; i++) p.frame(.02f, i % 10 == 0);
+	p.see("33_winter_race");
+	festive = false;
+}
+
 int main(int argc, char **argv)
 {
 	const int rounds = argc > 1 ? atoi(argv[1]) : 100;
@@ -576,6 +599,7 @@ int main(int argc, char **argv)
 	testEasy();
 	testScribbles(rounds);
 	testPlay();
+	testWinter();
 	testMonkeys(rounds / 8 + 1);
 	testFiles();
 	for (int i = 0; i < SND_COUNT; i++) CHECK(makeSound((Sound)i).size() > 500);

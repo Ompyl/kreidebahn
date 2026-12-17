@@ -1,4 +1,5 @@
 #include "game.h"
+#include "winter.h"
 #include <stdio.h>
 #include <algorithm>
 
@@ -609,6 +610,12 @@ void Game::drawStatic()
 		stroke(circle({130, 300}, 72, 52), Pen(DIM, 3, 7, 1.5f));
 		stroke(circle({130, 300}, 42, 24), Pen(DIM, 3, 8, 1.5f));
 		stroke({{130, 324}, {130, 352}}, Pen(DIM, 3, 8, .5f));
+		if (festive)
+		{
+			drawFir({725, 372}, 2);
+			drawGround();
+			break;
+		}
 		Xf x; x.p = {725, 305}; x.s = 2.4f;
 		strokes(path("M0,18L0,0M0,0Q-12,-2 -7,-9Q-8,-20 0,-13Q8,-20 7,-9Q12,-2 0,0M0,12Q8,10 10,4"), Pen(DIM, 1.4f, 8, .4f), x);
 		break;
@@ -711,12 +718,15 @@ void Game::draw()
 	else
 		gfx::drawCanvas();
 	boil = clock + .01f;
+	if (festive) // less snow where it would be in the way
+		screen == PAINT || screen == DECORATE || screen == RACE ? drawSnow(clock, 35, .45f) : drawSnow(clock, 90, .7f);
 
 	char b[80];
 	switch (screen)
 	{
 	case TITLE:
 	{
+		if (festive) drawLights(clock);
 		float q = fmodf(clock * 120, W + 260) - 130; // a car keeps driving past
 		int lap = (int)(clock * 120 / (W + 260));
 		drawCar({q, 438 + sinf(clock * 9) * .8f}, sinf(clock * 2.2f) * .05f, lap % 4, 0, 1.7f);

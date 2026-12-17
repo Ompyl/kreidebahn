@@ -1,4 +1,5 @@
 #include "race.h"
+#include "winter.h"
 #include <algorithm>
 
 constexpr float CAR_R = 10.5f, CAR_SCALE = 1.2f;
@@ -387,6 +388,7 @@ void drawCar(Vec p, float a, int color, float steer, float scale, bool ghost)
 	fillConvex(body, {(uint8_t)(c.r / 3), (uint8_t)(c.g / 3), (uint8_t)(c.b / 3), 255}, xf);
 	stroke(body, Pen(c, 2.8f * sqrtf(scale), 6, .3f), xf);
 	disc(xf(Vec(-1.5f, 0)), 3.9f * scale, CHALK); // helmet
+	if (festive) drawHat(xf);
 }
 
 void Race::draw() const

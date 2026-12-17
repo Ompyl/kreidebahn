@@ -17,6 +17,9 @@ Steering modes: `STEUERKREUZ` (D-pad), `KIPPEN` (tilt), `LEICHT` (automatic gas 
 small children). `COMPUTER` adds computer cars as long as there are free cars, none by default. One player
 alone races against the ghost of the best lap.
 
+From the 1st of December to the 6th of January the board turns wintry by itself (`src/winter.cpp`): snow, a
+string of lights, a fir, hats for the drivers. It depends on the date set on the Wii.
+
 ## Install
 
 Copy `dist/apps/kreidebahn` to `apps/` on the SD card and start it from the Homebrew Channel. Tracks and

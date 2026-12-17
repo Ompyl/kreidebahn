@@ -10,9 +10,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <wiiuse/wpad.h>
 #include "../src/game.h"
 #include "../src/sound.h"
+#include "../src/winter.h"
 
 static GXRModeObj mode;
 static void *xfb[2];
@@ -338,6 +340,14 @@ int main(int, char **argv)
 	initAudio();
 	(void)argv;
 
+	time_t clock = time(nullptr); // as set in the Wii Menu
+	if (const tm *t = localtime(&clock))
+	{
+		festive = isFestive(t->tm_year + 1900, t->tm_mon + 1, t->tm_mday);
+#ifdef TIMING
+		SYS_Report("KB date %d-%d-%d festive %d\n", t->tm_year + 1900, t->tm_mon + 1, t->tm_mday, festive);
+#endif
+	}
 	static Game game;
 	game.init((uint32_t)gettime());
 	static Pad pads[4];
