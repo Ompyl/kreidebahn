@@ -1,0 +1,6 @@
+build/
+test/out/
+*.elf
+*.dol
+__pycache__/
+dist/

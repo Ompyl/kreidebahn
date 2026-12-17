@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Kreidebahn</name>
+  <coder>Emil</coder>
+  <version>1.0</version>
+  <release_date>20261217</release_date>
+  <short_description>Mal eine Rennstrecke und fahr darauf</short_description>
+  <long_description>Mal mit der Fernbedienung eine Runde auf die Tafel und fahr mit bis zu vier Spielern darauf um die Wette.
+
+2: Gas, 1: Bremse, Steuerkreuz: Lenken. Strecken und Bestzeiten werden auf der SD-Karte gespeichert.</long_description>
+</app>

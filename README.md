@@ -1,0 +1,37 @@
+# Kreidebahn
+
+A Wii homebrew game for children: draw a loop on the blackboard with the Wii Remote, put turbos, ink
+and sponges on it and race there. One to four players, the computer drives the other cars.
+Everything is drawn and all sounds are calculated by the program; there are no image or audio files.
+
+## Controls
+
+| | |
+|---|---|
+| Menus, drawing | point and press A (hold A to draw), or use the D-pad. B goes back, HOME leaves |
+| Join a race | 2 takes a car, 1 changes the steering, - leaves, + starts |
+| Driving (remote sideways) | 2 gas, 1 brake, D-pad or tilting steers, HOME or + pauses |
+| Driving (Nunchuk) | A gas, B or Z brake, stick steers |
+
+Steering modes: `STEUERKREUZ` (D-pad), `KIPPEN` (tilt), `LEICHT` (automatic gas and steering help, for
+small children). With `COMPUTER: 0` and one player a ghost shows the best lap.
+
+## Install
+
+Copy `dist/apps/kreidebahn` to `apps/` on the SD card and start it from the Homebrew Channel. Tracks and
+best times are text files in `apps/kreidebahn/tracks`. Without an SD card the game runs, but forgets them.
+
+## Build
+
+- `bash build.sh` (devkitPPC and libogc on Windows) creates `build/boot.dol`
+- `bash dist.sh` also puts together `dist/`
+- `bash test/run.sh` (Linux or WSL) plays the game on the PC with sanitizers on: all tracks with computer
+  cars, random scribbles, every menu, saving and loading, random button mashing. Pictures go to `test/out`
+- `python test/dolphin/run.py <empty folder>` plays the Wii build in Dolphin with a user folder of its own.
+  It needs a build made with `bash build.sh TIMING=1`
+
+## Code
+
+`src/` is the game and knows nothing about the Wii, `src/platform.h` lists what it needs, `wii/main.cpp`
+provides that with GX, WPAD, ASND and libfat, `test/pc.cpp` provides it for the PC test.
+The board is always 854x480, drawn once per screen and kept as a texture.
