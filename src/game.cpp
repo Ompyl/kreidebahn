@@ -247,7 +247,11 @@ void Game::activate(int id)
 		go(JOIN);
 		break;
 	case ID_LAPS: laps = laps == 3 ? 5 : laps == 5 ? 10 : 3; layout(); break;
-	case ID_COMPUTERS: computers = (computers + 1) % 4; layout(); break;
+	case ID_COMPUTERS:
+		if (!maxComputers()) say("ALLE AUTOS SIND SCHON BESETZT");
+		computers = (computers + 1) % (maxComputers() + 1);
+		layout();
+		break;
 	case ID_START: startRace(); break;
 	case ID_AGAIN: if (screen == RACE) saveRecord(); startRace(); break;
 	case ID_OTHER: if (screen == RACE) saveRecord(); go(SELECT); break;
@@ -267,13 +271,20 @@ void Game::activate(int id)
 	}
 }
 
+int Game::humans() const
+{
+	int n = 0;
+	for (auto &s : seats) n += s.human;
+	return n;
+}
+
+int Game::maxComputers() const { return std::min(3, 4 - humans()); }
+
 void Game::startRace()
 {
-	int humans = 0;
-	for (auto &s : seats) humans += s.human;
-	if (!humans && !computers)
+	if (!humans() && !computers)
 	{
-		say("ES FÄHRT NOCH NIEMAND MIT!");
+		say("DRÜCKE ZUERST 2 ZUM MITFAHREN!");
 		return;
 	}
 	int free = computers;
@@ -429,6 +440,12 @@ void Game::updateJoin(Pad *pads)
 			return;
 		}
 	}
+	// somebody took the car of a computer
+	if (computers > maxComputers())
+	{
+		computers = maxComputers();
+		layout();
+	}
 }
 
 void Game::updateRace(float dt, Pad *pads)
@@ -563,7 +580,7 @@ static uint32_t doodleSeed(const Track &t) { return (uint32_t)(t.pts[0].x * 13 +
 
 void Game::drawStatic()
 {
-	fillRect(-4, -84, W + 8, H + 168, BOARD);
+	fillRect(-OVER_X, -OVER_Y, W + 2 * OVER_X, H + 2 * OVER_Y, BOARD);
 	Rng r(3);
 	// as far from the board in every channel, or rounding on the Wii tints the many thin layers
 	const Color dust = {BOARD.r + 208, BOARD.g + 208, BOARD.b + 208, 255};
@@ -812,7 +829,7 @@ void Game::draw()
 
 	if (askQuit || askDelete || paused)
 	{
-		fillRect(-4, -84, W + 8, H + 168, {0, 0, 0, 150});
+		fillRect(-OVER_X, -OVER_Y, W + 2 * OVER_X, H + 2 * OVER_Y, {0, 0, 0, 150});
 		Line l = box(222, 110, 410, 268, 18);
 		fillConvex(l, BOARD);
 		stroke(l, Pen(CHALK, 4, 6, 1));

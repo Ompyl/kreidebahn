@@ -17,7 +17,9 @@
 static GXRModeObj mode;
 static void *xfb[2];
 static int currentFb;
-static float top = 0, bottom = H; // more than the board on a 4:3 TV
+// Many TVs cut off the edge of the picture: the game stays in the middle, around it is only empty board
+constexpr float SAFE = .92f;
+static float viewW = W / SAFE, viewH = H / SAFE, left, top;
 static u8 *canvas, *brushData[2];
 static GXTexObj canvasTex, brushTex[2];
 static volatile bool powerOff, resetPressed;
@@ -45,10 +47,9 @@ static void initVideo()
 	mode.viWidth = wide ? 704 : 672;
 	mode.viXOrigin = (720 - mode.viWidth) / 2;
 	if (!wide)
-	{
-		top = (H - W * 3 / 4) / 2;
-		bottom = H - top;
-	}
+		viewH = viewW * 3 / 4;
+	left = (W - viewW) / 2;
+	top = (H - viewH) / 2;
 	for (auto &x : xfb)
 	{
 		x = MEM_K0_TO_K1(SYS_AllocateFramebuffer(&mode));
@@ -80,7 +81,7 @@ static void initVideo()
 	GX_SetColorUpdate(GX_TRUE);
 
 	Mtx44 p;
-	guOrtho(p, top, bottom, 0, W, 0, 10);
+	guOrtho(p, top, top + viewH, left, left + viewW, 0, 10);
 	GX_LoadProjectionMtx(p, GX_ORTHOGRAPHIC);
 	Mtx m;
 	guMtxIdentity(m);
@@ -163,10 +164,10 @@ void drawCanvas()
 	GX_SetChanMatColor(GX_COLOR0A0, {255, 255, 255, 255});
 	GX_LoadTexObj(&canvasTex, GX_TEXMAP0);
 	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
-	vertex(0, top, 0, 0);
-	vertex(W, top, 1, 0);
-	vertex(W, bottom, 1, 1);
-	vertex(0, bottom, 0, 1);
+	vertex(left, top, 0, 0);
+	vertex(left + viewW, top, 1, 0);
+	vertex(left + viewW, top + viewH, 1, 1);
+	vertex(left, top + viewH, 0, 1);
 	GX_End();
 }
 }
@@ -288,7 +289,7 @@ static void readPads(Pad *pads, float *rumble, float dt)
 		if (!ready[k]) // a remote can join at any time
 		{
 			WPAD_SetDataFormat(k, WPAD_FMT_BTNS_ACC_IR);
-			WPAD_SetVRes(k, (u32)W, (u32)(bottom - top));
+			WPAD_SetVRes(k, (u32)viewW, (u32)viewH);
 			ready[k] = true;
 		}
 		const WPADData *d = WPAD_Data(k);
@@ -298,7 +299,7 @@ static void readPads(Pad *pads, float *rumble, float dt)
 		if (d->ir.valid)
 		{
 			p.pointing = true;
-			p.pointer = {d->ir.x, d->ir.y + top};
+			p.pointer = {d->ir.x + left, d->ir.y + top};
 		}
 		float t = -d->gforce.y; // held sideways, left end up is a turn to the right
 		p.tilt = clampf((fabsf(t) < .08f ? 0 : t - copysignf(.08f, t)) * 1.9f, -1, 1);

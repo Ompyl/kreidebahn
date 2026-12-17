@@ -339,7 +339,30 @@ static void testPlay()
 	p.press(BTN_2, 0);
 	p.press(BTN_2, 2);
 	p.press(BTN_1, 2);
+	CHECK(p.g.computers == 0);
 	p.see("07_join");
+	// only as many computers as there are cars left
+	p.click("COMPUTER: 0");
+	p.click("COMPUTER: 1");
+	CHECK(p.g.computers == 2);
+	p.see("07_join_computers");
+	p.click("COMPUTER: 2");
+	CHECK(p.g.computers == 0);
+	p.click("COMPUTER: 0");
+	p.click("COMPUTER: 1");
+	p.press(BTN_2, 1);
+	CHECK(p.g.humans() == 3 && p.g.computers == 1);
+	p.pads[3].connected = true;
+	p.press(BTN_2, 3);
+	CHECK(p.g.humans() == 4 && p.g.computers == 0);
+	p.click("COMPUTER: 0");
+	CHECK(p.g.computers == 0);
+	p.see("07_join_full");
+	p.press(BTN_MINUS, 1);
+	p.press(BTN_MINUS, 3);
+	p.click("COMPUTER: 0");
+	p.click("COMPUTER: 1");
+	CHECK(p.g.humans() == 2 && p.g.computers == 2);
 	CHECK(p.g.seats[1].human && p.g.seats[1].pad == 2 && p.g.seats[1].mode == STEER_TILT);
 	p.press(BTN_PLUS, 0);
 	CHECK(p.g.screen == Game::RACE);
@@ -412,8 +435,9 @@ static void testPlay()
 	q.point({180, 150});
 	q.press(BTN_A);
 	CHECK(q.g.screen == Game::JOIN);
+	q.press(BTN_PLUS);
+	CHECK(q.g.screen == Game::JOIN); // nobody has joined yet
 	q.press(BTN_2);
-	q.click("COMPUTER: 3");
 	CHECK(q.g.computers == 0);
 	q.press(BTN_PLUS);
 	CHECK(q.g.screen == Game::RACE && q.g.race.showGhost);

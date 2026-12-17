@@ -1,7 +1,7 @@
 # Kreidebahn
 
 A Wii homebrew game for children: draw a loop on the blackboard with the Wii Remote, put turbos, ink
-and sponges on it and race there. One to four players, the computer drives the other cars.
+and sponges on it and race there. One to four players, the computer can drive the free cars.
 Everything is drawn and all sounds are calculated by the program; there are no image or audio files.
 
 ## Controls
@@ -14,7 +14,8 @@ Everything is drawn and all sounds are calculated by the program; there are no i
 | Driving (Nunchuk) | A gas, B or Z brake, stick steers |
 
 Steering modes: `STEUERKREUZ` (D-pad), `KIPPEN` (tilt), `LEICHT` (automatic gas and steering help, for
-small children). With `COMPUTER: 0` and one player a ghost shows the best lap.
+small children). `COMPUTER` adds computer cars as long as there are free cars, none by default. One player
+alone races against the ghost of the best lap.
 
 ## Install
 

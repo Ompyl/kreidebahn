@@ -393,9 +393,12 @@ void Race::draw() const
 {
 	for (auto &s : skids)
 		stroke({s.a, s.b}, Pen(fade(CHALK, .30f * (1 - s.age / 2.5f)), 2.6f, 1, 0));
-	if (showGhost && countdown <= 0 && cars[0].active && !cars[0].done && track->ghost.size() > 1 && !newRecord)
+	const Car *alone = &cars[0]; // the ghost races against the only car, whichever seat it has
+	for (auto &c : cars)
+		if (c.active) alone = &c;
+	if (showGhost && countdown <= 0 && !alone->done && track->ghost.size() > 1 && !newRecord)
 	{
-		float q = cars[0].lapTime / GHOST_STEP;
+		float q = alone->lapTime / GHOST_STEP;
 		size_t i = (size_t)q;
 		if (i + 1 < track->ghost.size())
 		{

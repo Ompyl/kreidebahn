@@ -8,6 +8,7 @@
 #include <vector>
 
 constexpr float W = 854, H = 480, PI = 3.14159265f, TAU = 2 * PI;
+constexpr float OVER_X = 45, OVER_Y = 115; // the empty board goes on around W x H, up to the edge of any TV
 
 struct Vec
 {

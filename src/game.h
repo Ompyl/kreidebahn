@@ -54,7 +54,9 @@ private:
 	ItemType tool = ITEM_TURBO;
 
 	struct Seat { bool human = false; int pad = -1; Steering mode = STEER_PAD; } seats[4];
-	int computers = 3, laps = 3;
+	int computers = 0, laps = 3;
+	int humans() const;
+	int maxComputers() const; // as many as there are cars left
 	bool missing = false;
 };
 std::string timeText(float s);
