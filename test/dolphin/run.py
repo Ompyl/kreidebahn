@@ -7,7 +7,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 user = os.path.abspath(sys.argv[1])
 race_time = float(sys.argv[2]) if len(sys.argv) > 2 else 25
 extra = sys.argv[3:]  # more Dolphin options, such as -C SYSCONF.IPL.AR=0 for a 4:3 TV
-dol = os.path.join(here, "..", "..", "build", "boot.dol")
+dol = os.environ.get("KB_DOL") or os.path.join(here, "..", "..", "build", "boot.dol")
 for d in ("Config", "Logs", "Dump"):
     shutil.rmtree(os.path.join(user, d), ignore_errors=True)
 os.makedirs(os.path.join(user, "Config"))

@@ -57,6 +57,6 @@ private:
 	int computers = 0, laps = 3;
 	int humans() const;
 	int maxComputers() const; // as many as there are cars left
-	bool missing = false;
+	bool missing = false, updateShown = false;
 };
 std::string timeText(float s);

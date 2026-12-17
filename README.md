@@ -39,3 +39,23 @@ best times are text files in `apps/kreidebahn/tracks`. Without an SD card the ga
 `src/` is the game and knows nothing about the Wii, `src/platform.h` lists what it needs, `wii/main.cpp`
 provides that with GX, WPAD, ASND and libfat, `test/pc.cpp` provides it for the PC test.
 The board is always 854x480, drawn once per screen and kept as a texture.
+
+## Updates over the internet
+
+While the game runs it looks for updates in the background (`src/update.cpp`, `wii/net.cpp`), using the
+connection set up in the Wii settings. New files take effect at the next start. `SO GEHT'S` shows the version
+and the state of the connection. Nothing is sent except the request for the files.
+
+- The server only holds files: `list.txt` (signed) and `files/<sha256>`. The address is `UPDATE_URL` in the
+  `Makefile`.
+- The Wii accepts only lists signed with the private key `~/.kreidebahn/update-key.pem`, never an older list, and
+  only files below `apps/`. The key is not in this repository. **Without a backup of it there are no more updates.**
+- Everything is downloaded and checked first and then exchanged. The version before stays as `*.old`. After a
+  lost connection the next start goes on with the missing files.
+- `python tools/publish.py <folder> <output>` signs a folder that looks like the SD card. It always has to hold
+  everything the Wii should have, as each list replaces the one before. Files are never deleted on the Wii.
+- Try every version on a Wii before publishing it: a game that crashes at the start cannot fetch its own repair.
+
+`lib/wolfssl` is wolfSSL 5.8.0 (GPL) as it comes with USB Loader GX.
+To test in Dolphin: build with `UPDATE_URL=http://127.0.0.1:8099/` and serve the output folder, for example with
+`test/dolphin/slow_server.py`.

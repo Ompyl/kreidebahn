@@ -15,6 +15,7 @@
 #include "../src/game.h"
 #include "../src/sound.h"
 #include "../src/winter.h"
+#include "net.h"
 
 static GXRModeObj mode;
 static void *xfb[2];
@@ -337,6 +338,8 @@ int main(int, char **argv)
 		folder = "sd:/apps/kreidebahn/tracks";
 	}
 	storage::init(folder);
+	if (storage::available())
+		net::start("sd:/");
 	initAudio();
 	(void)argv;
 
@@ -384,6 +387,7 @@ int main(int, char **argv)
 	VIDEO_SetBlack(TRUE);
 	VIDEO_Flush();
 	VIDEO_WaitVSync();
+	net::stop(); // from here on it does not touch the card any more
 	fatUnmount("sd:");
 	WPAD_Shutdown();
 	// always the Wii Menu, also when the Homebrew Channel started the game

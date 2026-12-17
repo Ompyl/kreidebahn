@@ -11,6 +11,13 @@
 #undef private
 #include "../src/sound.h"
 #include "../src/winter.h"
+#include "../src/update.h"
+#include <openssl/evp.h>
+#include <openssl/x509.h>
+#include <fstream>
+#include <sstream>
+#include <sys/stat.h>
+#include "../wii/update_key.h"
 
 constexpr int PW = 854, PH = 480;
 static float fb[PH][PW][3], canvas[PH][PW][3];
@@ -565,6 +572,146 @@ static void testFiles()
 	for (auto &t : storage::load()) CHECK(t.file < "track900.txt");
 }
 
+// The server is the folder out/server, made by tools/publish.py with a key of its own
+struct TestHost : update::Host
+{
+	std::vector<uint8_t> key;
+	int loaded = 0, breakAfter = -1;
+	bool flip = false;
+	int locks = 0;
+	bool get(const std::string &name, uint32_t maxSize, const Sink &sink) override
+	{
+		CHECK(locks == 0);
+		std::ifstream f("out/server/" + name, std::ios::binary);
+		std::stringstream s;
+		s << f.rdbuf();
+		std::string d = s.str();
+		if (!f || d.size() > maxSize) return false;
+		const bool file = name != "list.txt";
+		if (file && breakAfter >= 0 && loaded >= breakAfter)
+		{
+			sink((const uint8_t *)d.data(), d.size() / 2); // connection lost
+			return false;
+		}
+		if (file) loaded++;
+		if (file && flip) d[d.size() / 2] ^= 1;
+		for (size_t i = 0; i < d.size(); i += 1000)
+			if (!sink((const uint8_t *)d.data() + i, std::min<size_t>(1000, d.size() - i))) return false;
+		return true;
+	}
+	bool verify(const uint8_t hash[32], const std::vector<uint8_t> &sig) override
+	{
+		// the DER frame of a public key on P-256
+		std::vector<uint8_t> der = {0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00};
+		der.insert(der.end(), key.begin(), key.end());
+		const uint8_t *p = der.data();
+		EVP_PKEY *k = d2i_PUBKEY(nullptr, &p, der.size());
+		EVP_PKEY_CTX *c = k ? EVP_PKEY_CTX_new(k, nullptr) : nullptr;
+		bool good = c && EVP_PKEY_verify_init(c) == 1 && EVP_PKEY_verify(c, sig.data(), sig.size(), hash, 32) == 1;
+		EVP_PKEY_CTX_free(c);
+		EVP_PKEY_free(k);
+		return good;
+	}
+	void lock() override { CHECK(locks++ == 0); }
+	void unlock() override { CHECK(--locks == 0); }
+};
+
+static std::string slurp(const std::string &p) { std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
+static void spill(const std::string &p, const std::string &d) { std::ofstream(p, std::ios::binary) << d; }
+static bool there(const std::string &p) { struct stat st; return stat(p.c_str(), &st) == 0; }
+
+static void testUpdate()
+{
+	Sha256 a, b;
+	a.add("abc", 3);
+	CHECK(a.hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+	std::string million(1000000, 'a');
+	b.add(million.data(), million.size());
+	CHECK(b.hex() == "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+	for (const char *p : {"apps/kreidebahn/boot.dol", "apps/x/a b.txt", "apps/WiiMC-SS/meta.xml"}) CHECK(update::goodPath(p));
+	for (const char *p : {"", "apps/", "boot.dol", "nand.bin", "apps/../nand.bin", "apps/./x", "apps//x", "/apps/x", "apps/x/", "apps/x.", "apps/x ", "apps/a:b", "apps/a\\b", "apps/.x", "Apps/x/y", "apps/kreidebahn/update.txt", "apps/kreidebahn/update.todo"})
+		CHECK(!update::goodPath(p));
+
+	const std::string card = "out/card/", dol = card + "apps/kreidebahn/boot.dol", extra = card + "apps/new/deep/data.bin", big(300000, 'n');
+	auto publish = []() { CHECK(system("KREIDEBAHN_KEY=out/key.pem python3 ../tools/publish.py out/offer out/server > /dev/null") == 0); };
+	auto reset = [&]() {
+		CHECK(system("rm -rf out/card && mkdir -p out/card/apps/kreidebahn") == 0);
+		spill(dol, "old game");
+	};
+	CHECK(system("rm -rf out/offer out/server && mkdir -p out/offer/apps/kreidebahn out/offer/apps/new/deep && openssl ecparam -name prime256v1 -genkey -noout -out out/key.pem"
+				 " && openssl ec -in out/key.pem -pubout -outform DER 2>/dev/null | tail -c 65 > out/key.pub") == 0);
+	const std::string pub = slurp("out/key.pub");
+	TestHost h;
+	h.key.assign(pub.begin(), pub.end());
+	spill("out/offer/apps/kreidebahn/boot.dol", big);
+	spill("out/offer/apps/new/deep/data.bin", "more");
+	publish();
+	const std::string list = slurp("out/server/list.txt");
+
+	reset();
+	CHECK(update::run(h, card) == update::READY && h.loaded == 2);
+	CHECK(slurp(dol) == big && slurp(dol + ".old") == "old game" && slurp(extra) == "more" && !there(dol + ".new") && !there(card + "apps/kreidebahn/update.todo"));
+	CHECK(update::run(h, card) == update::CURRENT && h.loaded == 2);
+
+	// signed by somebody else, changed afterwards, or cut off
+	TestHost foreign;
+	foreign.key.assign(UPDATE_KEY, UPDATE_KEY + 65);
+	reset();
+	CHECK(update::run(foreign, card) == update::FAILED && slurp(dol) == "old game" && foreign.loaded == 0);
+	for (size_t at = 0; at < list.size(); at += 7)
+	{
+		std::string bad = list;
+		bad[at] ^= 1;
+		spill("out/server/list.txt", bad);
+		CHECK(update::run(h, card) == update::FAILED);
+		spill("out/server/list.txt", list.substr(0, at));
+		CHECK(update::run(h, card) == update::FAILED);
+	}
+	spill("out/server/list.txt", list);
+	CHECK(slurp(dol) == "old game" && !there(extra));
+
+	h.flip = true; // right list, wrong file
+	CHECK(update::run(h, card) == update::FAILED && slurp(dol) == "old game" && !there(dol + ".new"));
+	h.flip = false;
+
+	h.loaded = 0; // lost after the first file: nothing is changed, and it is not loaded twice
+	h.breakAfter = 1;
+	CHECK(update::run(h, card) == update::FAILED && slurp(dol) == "old game" && there(dol + ".new"));
+	h.breakAfter = -1;
+	CHECK(update::run(h, card) == update::READY && h.loaded == 2 && slurp(dol) == big && slurp(extra) == "more");
+
+	// switched off at any moment of the exchange
+	for (int step = 0; step < 4; step++)
+	{
+		reset();
+		CHECK(system("mkdir -p out/card/apps/new/deep") == 0);
+		spill(card + "apps/kreidebahn/update.todo", "77\napps/kreidebahn/boot.dol\napps/new/deep/data.bin\nend\n");
+		spill(extra + ".new", "more");
+		if (step == 0) spill(dol + ".new", big);
+		if (step == 1) spill(dol + ".new", big), rename(dol.c_str(), (dol + ".old").c_str());
+		if (step == 2) spill(dol, big);
+		if (step == 3) spill(dol, big), rename((extra + ".new").c_str(), extra.c_str());
+		update::finishInstall(card);
+		CHECK(slurp(dol) == big && slurp(extra) == "more" && !there(card + "apps/kreidebahn/update.todo") && slurp(card + "apps/kreidebahn/update.txt") == "77\n");
+	}
+	reset(); // the list of changes itself was cut off
+	spill(card + "apps/kreidebahn/update.todo", "77\napps/kreidebahn/boot.d");
+	update::finishInstall(card);
+	CHECK(slurp(dol) == "old game" && !there(card + "apps/kreidebahn/update.todo") && !there(card + "apps/kreidebahn/update.txt"));
+
+	// an older list is never installed
+	spill(card + "apps/kreidebahn/update.txt", "4000000000\n");
+	CHECK(update::run(h, card) == update::CURRENT && slurp(dol) == "old game");
+
+	Player p(3);
+	for (int s = update::OFF; s <= update::FAILED; s++) update::state = s, p.see("40_update");
+	update::state = update::READY;
+	p.see("40_update");
+	p.click("SO GEHT'S");
+	p.see("41_update_help");
+	update::state = update::OFF;
+}
+
 static void testWinter()
 {
 	CHECK(!isFestive(2026, 11, 30) && isFestive(2026, 12, 1) && isFestive(2026, 12, 31) && isFestive(2027, 1, 6) && !isFestive(2027, 1, 7));
@@ -599,6 +746,7 @@ int main(int argc, char **argv)
 	testEasy();
 	testScribbles(rounds);
 	testPlay();
+	testUpdate();
 	testWinter();
 	testMonkeys(rounds / 8 + 1);
 	testFiles();

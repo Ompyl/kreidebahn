@@ -1,5 +1,6 @@
 #include "game.h"
 #include "winter.h"
+#include "update.h"
 #include <stdio.h>
 #include <algorithm>
 
@@ -563,6 +564,11 @@ void Game::update(float dt, Pad *pads)
 			}
 		return;
 	}
+	if (screen == TITLE && update::state == update::READY && !updateShown)
+	{
+		updateShown = true;
+		say("UPDATE GELADEN! ES GILT AB DEM NÄCHSTEN START", 6);
+	}
 	if (pad[master].pressed & BTN_HOME) { back(); return; }
 	if (askQuit || askDelete)
 	{
@@ -734,6 +740,10 @@ void Game::draw()
 		stroke({{q - 36, 432}, {q - 52, 433}}, Pen(fade(DIM, .8f), 2.6f, 6, 1));
 		break;
 	}
+	case HELP:
+		text("VERSION " VERSION, 60, 456, 11, DIM);
+		text(update::text(), W - 60, 456, 11, DIM, 2);
+		break;
 	case PAINT:
 		if (painting && drawing.size() > 1)
 		{
