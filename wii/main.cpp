@@ -376,7 +376,7 @@ int main(int, char **argv)
 	VIDEO_WaitVSync();
 	fatUnmount("sd:");
 	WPAD_Shutdown();
-	if (powerOff)
-		SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-	return 0; // back to the Homebrew Channel or the Wii menu
+	// always the Wii Menu, also when the Homebrew Channel started the game
+	SYS_ResetSystem(powerOff ? SYS_POWEROFF : SYS_RETURNTOMENU, 0, 0);
+	return 0;
 }

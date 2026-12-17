@@ -8,7 +8,7 @@ Everything is drawn and all sounds are calculated by the program; there are no i
 
 | | |
 |---|---|
-| Menus, drawing | point and press A (hold A to draw), or use the D-pad. B goes back, HOME leaves |
+| Menus, drawing | point and press A (hold A to draw), or use the D-pad. B goes back, HOME leaves to the Wii Menu |
 | Join a race | 2 takes a car and then the next free one, 1 changes the steering, - leaves, + starts. Only the remote that came here controls the menu |
 | Driving (remote sideways) | 2 gas, 1 brake, D-pad or tilting steers, HOME or + pauses |
 | Driving (Nunchuk) | A gas, B or Z brake, stick steers |
