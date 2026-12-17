@@ -18,7 +18,7 @@ static GXRModeObj mode;
 static void *xfb[2];
 static int currentFb;
 // Many TVs cut off the edge of the picture: the game stays in the middle, around it is only empty board
-constexpr float SAFE = .92f;
+constexpr float SAFE = .96f;
 static float viewW = W / SAFE, viewH = H / SAFE, left, top;
 static u8 *canvas, *brushData[2];
 static GXTexObj canvasTex, brushTex[2];
