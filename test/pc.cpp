@@ -341,6 +341,17 @@ static void testPlay()
 	p.press(BTN_1, 2);
 	CHECK(p.g.computers == 0);
 	p.see("07_join");
+	// only the first remote controls this screen, the others choose their cars
+	p.press(BTN_B, 2);
+	p.press(BTN_HOME, 1);
+	p.press(BTN_A, 2);
+	CHECK(p.g.screen == Game::JOIN && p.g.master == 0 && !p.g.askQuit);
+	p.press(BTN_2, 2);
+	CHECK(!p.g.seats[1].human && p.g.seats[2].human && p.g.seats[2].pad == 2 && p.g.seats[2].mode == STEER_TILT);
+	p.press(BTN_2, 2);
+	CHECK(p.g.seats[3].pad == 2);
+	p.press(BTN_2, 2);
+	CHECK(p.g.humans() == 2 && p.g.seats[0].pad == 0 && p.g.seats[1].pad == 2 && p.g.seats[1].mode == STEER_TILT);
 	// only as many computers as there are cars left
 	p.click("COMPUTER: 0");
 	p.click("COMPUTER: 1");
@@ -355,6 +366,8 @@ static void testPlay()
 	p.pads[3].connected = true;
 	p.press(BTN_2, 3);
 	CHECK(p.g.humans() == 4 && p.g.computers == 0);
+	p.press(BTN_2, 3); // no other car is free
+	CHECK(p.g.humans() == 4 && p.g.seats[3].pad == 3);
 	p.click("COMPUTER: 0");
 	CHECK(p.g.computers == 0);
 	p.see("07_join_full");

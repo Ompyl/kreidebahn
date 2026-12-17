@@ -416,7 +416,19 @@ void Game::updateJoin(Pad *pads)
 			if (!s.human && !empty) empty = &s;
 		}
 		if (mine && !pad[k].connected) { *mine = Seat(); continue; }
-		if ((pad[k].pressed & BTN_2) && !mine && empty)
+		if ((pad[k].pressed & BTN_2) && mine)
+		{
+			// on to the next car that nobody has
+			int from = mine - seats, to = from;
+			do to = (to + 1) % 4; while (to != from && seats[to].human);
+			if (to != from)
+			{
+				std::swap(seats[from], seats[to]);
+				pads[k].rumble = .08f;
+				audio::play(SND_PLACE, 1, 1 + to * .12f);
+			}
+		}
+		else if ((pad[k].pressed & BTN_2) && empty)
 		{
 			empty->human = true;
 			empty->pad = k;
@@ -501,10 +513,9 @@ void Game::update(float dt, Pad *pads)
 		pad[k] = pads[k];
 	if (!painting && (screen != RACE || paused))
 	{
-		// whoever presses something controls the menu, but joining a race does not count
-		int ignore = screen == JOIN ? BTN_1 | BTN_2 | BTN_MINUS | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT : 0;
-		for (int k = 0; k < 4; k++)
-			if ((pad[k].pressed & ~ignore) && k != master)
+		// whoever presses something controls the menu, except while everybody is choosing a car
+		for (int k = 0; k < 4 && screen != JOIN; k++)
+			if (pad[k].pressed && k != master)
 			{
 				master = k;
 				break;
@@ -650,9 +661,10 @@ void Game::drawStatic()
 		t.drawSmall(590, 92, 200, 120, CHALK);
 		text("BESTE RUNDE", 690, 234, 12, DIM, 1);
 		text(timeText(t.best).c_str(), 690, 256, 20, t.best > 0 ? CAR_COLORS[t.bestColor] : DIM, 1);
-		text("2: MITFAHREN", 690, 304, 14, CHALK, 1);
-		text("1: LENKUNG ÄNDERN", 690, 330, 12, DIM, 1);
-		text("-: DOCH NICHT", 690, 354, 12, DIM, 1);
+		text("2: MITFAHREN", 690, 292, 14, CHALK, 1);
+		text("NOCHMAL 2: ANDERES AUTO", 690, 316, 12, DIM, 1);
+		text("1: LENKUNG ÄNDERN", 690, 337, 12, DIM, 1);
+		text("-: DOCH NICHT", 690, 358, 12, DIM, 1);
 		break;
 	}
 	case RACE:
