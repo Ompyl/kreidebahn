@@ -67,6 +67,11 @@ void quads(const BoardVtx *v, int count, Color c, Tex tex)
 void saveCanvas() { memcpy(canvas, fb, sizeof fb); saved = true; }
 void drawCanvas() { assert(saved); memcpy(fb, canvas, sizeof fb); }
 }
+namespace machine
+{
+std::string info() { return "TEST"; }
+std::string pad(int k) { return k ? "MOTION PLUS: NEIN" : "MOTION PLUS: EINGEBAUT"; }
+}
 namespace audio
 {
 void play(Sound s, float v, float p) { assert(s < SND_COUNT && v >= 0 && v <= 1 && p > .2f && p < 3); }
@@ -419,6 +424,42 @@ static void testPlay()
 			p.wait(1);
 			CHECK(p.g.race.time == t);
 			p.see("10_pause");
+			// held upright or sideways, the pad works both ways and ends at both ends
+			auto focused = [&]() { return p.g.focus < 0 ? std::string() : p.g.buttons[p.g.focus].label; };
+			p.pads[0].pointing = false;
+			p.press(BTN_DOWN);
+			CHECK(focused() == "WEITER");
+			for (auto way : {std::pair<int, int>{BTN_DOWN, BTN_UP}, {BTN_LEFT, BTN_RIGHT}})
+			{
+				p.press(way.first);
+				CHECK(focused() == "NEU STARTEN");
+				p.press(way.first);
+				p.press(way.first);
+				CHECK(focused() == "AUFHÖREN");
+				p.press(way.second);
+				p.press(way.second);
+				p.press(way.second);
+				CHECK(focused() == "WEITER");
+			}
+			// the hidden debug display: not too early, once per hold
+			const int combo = BTN_B | BTN_1 | BTN_MINUS | BTN_DOWN;
+			p.pads[0].held = combo & ~BTN_MINUS;
+			p.wait(2);
+			CHECK(!p.g.debug);
+			p.pads[0].held = combo;
+			p.wait(.9f);
+			CHECK(!p.g.debug);
+			p.wait(2);
+			CHECK(p.g.debug && p.g.debugLines.size() == 7);
+			p.see("10_debug");
+			p.pads[0].held = 0;
+			p.frame();
+			p.pads[0].held = combo;
+			p.wait(1.2f);
+			CHECK(!p.g.debug);
+			p.pads[0].held = 0;
+			p.frame();
+			CHECK(p.g.paused);
 			p.click("WEITER");
 			CHECK(!p.g.paused);
 		}
@@ -534,6 +575,7 @@ static void testMonkeys(int count)
 			p.press(BTN_PLUS);
 			CHECK(p.g.screen == Game::RACE);
 		}
+		p.g.debug = s % 3 == 0;
 		for (int i = 0; i < 50 * 120; i++)
 		{
 			for (auto &q : p.pads)

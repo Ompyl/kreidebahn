@@ -34,6 +34,13 @@ enum Sound { SND_CLICK, SND_BACK, SND_BEEP, SND_GO, SND_LAP, SND_BUMP, SND_TURBO
 enum Loop { LOOP_MUSIC, LOOP_CHALK, LOOP_ENGINE0, LOOP_COUNT = LOOP_ENGINE0 + 4 };
 constexpr int RATE = 24000;
 
+// For the debug display, in capital letters. Asked a few times per second while it is shown.
+namespace machine
+{
+	std::string info();
+	std::string pad(int k); // more about a connected remote
+}
+
 namespace audio
 {
 	void play(Sound s, float volume = 1, float pitch = 1);

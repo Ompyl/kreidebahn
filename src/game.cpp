@@ -170,15 +170,22 @@ void Game::menuInput(Pad *pads)
 		else
 		{
 			auto mid = [&](int i) { return Vec(buttons[i].x + buttons[i].w / 2, buttons[i].y + buttons[i].h / 2); };
-			int best = -1;
-			float bd = 1e9f;
-			for (int i = 0; i < (int)buttons.size(); i++)
-			{
-				Vec d = mid(i) - mid(focus);
-				float along = dot(d, dir), side = fabsf(cross(d, dir));
-				if (i != focus && along > 8 && along + side * 2.2f < bd)
-					bd = along + side * 2.2f, best = i;
-			}
+			auto next = [&](Vec dir) {
+				int best = -1;
+				float bd = 1e9f;
+				for (int i = 0; i < (int)buttons.size(); i++)
+				{
+					Vec d = mid(i) - mid(focus);
+					float along = dot(d, dir), side = fabsf(cross(d, dir));
+					if (i != focus && along > 8 && along + side * 2.2f < bd)
+						bd = along + side * 2.2f, best = i;
+				}
+				return best;
+			};
+			int best = next(dir);
+			// around a race the remote is mostly held sideways, there "right" on its pad is up
+			if (best < 0 && (paused || screen == JOIN || screen == RESULT))
+				best = next({dir.y, -dir.x});
 			if (best >= 0) focus = best;
 		}
 	}
@@ -505,14 +512,93 @@ void Game::updateRace(float dt, Pad *pads)
 	}
 }
 
+// Hidden: hold B, 1, - and down for a second
+void Game::updateDebug(float dt)
+{
+	const int combo = BTN_B | BTN_1 | BTN_MINUS | BTN_DOWN;
+	bool held = false;
+	for (auto &p : pad)
+		held = held || (p.held & combo) == combo;
+	float before = comboHeld;
+	comboHeld = held ? comboHeld + std::min(dt, .1f) : 0;
+	if (before < 1 && comboHeld >= 1)
+	{
+		debug = !debug;
+		debugAge = 1; // fill it at once
+		debugFrames = 0;
+		slowest = 0;
+		audio::play(SND_LAP);
+	}
+	if (!debug)
+		return;
+	debugAge += dt;
+	debugFrames++;
+	slowest = std::max(slowest, dt);
+	if (debugAge < .5f)
+		return;
+	char b[200];
+	static const char *names[] = {"TITEL", "HILFE", "AUSWAHL", "MALEN", "DEKO", "MITSPIELER", "RENNEN", "ERGEBNIS"};
+	debugLines.clear();
+	snprintf(b, sizeof(b), "VERSION " VERSION "   %s   BILDER/S %d   LÄNGSTES %d MS", names[screen], (int)(debugFrames / debugAge + .5f), (int)(slowest * 1000 + .5f));
+	debugLines.push_back(b);
+	debugLines.push_back(machine::info());
+	snprintf(b, sizeof(b), "%s   STRECKEN %d", *update::text() ? update::text() : "INTERNET: AUS", (int)tracks.size());
+	debugLines.push_back(b);
+	for (int k = 0; k < 4; k++)
+		debugLines.push_back(pad[k].connected ? machine::pad(k) : "");
+	debugAge = slowest = 0;
+	debugFrames = 0;
+}
+
+void Game::drawDebug()
+{
+	const float size = 10, high = 18, x = 30;
+	int lines = 3;
+	for (auto &p : pad)
+		lines += p.connected ? 2 : 1;
+	float y = 56;
+	fillRect(x - 12, y - 10, W - 2 * x + 24, lines * high + 14, {0, 0, 0, 205});
+	auto line = [&](const std::string &s, Color c) {
+		float w = textWidth(s.c_str(), size);
+		plainText(s.c_str(), x, y, w > W - 2 * x ? size * (W - 2 * x) / w : size, c);
+		y += high;
+	};
+	for (int i = 0; i < 3 && i < (int)debugLines.size(); i++)
+		line(debugLines[i], CHALK);
+	static const char *names[] = {"A", "B", "1", "2", "+", "-", "HOME", "HOCH", "RUNTER", "LINKS", "RECHTS"}; // in the order of Button
+	for (int k = 0; k < 4; k++)
+	{
+		const Pad &p = pad[k];
+		char b[120];
+		if (!p.connected)
+		{
+			snprintf(b, sizeof(b), "%d: NICHT VERBUNDEN", k + 1);
+			line(b, DIM);
+			continue;
+		}
+		snprintf(b, sizeof(b), "%d%s: KIPPEN %.2f   ZEIGER ", k + 1, k == master ? " (MENÜ)" : "", p.tilt);
+		std::string s = b;
+		snprintf(b, sizeof(b), "%d/%d", (int)p.pointer.x, (int)p.pointer.y);
+		s += p.pointing ? b : "-";
+		snprintf(b, sizeof(b), "   STICK %.2f", p.stick);
+		if (p.nunchuk) s += b;
+		s += "   TASTEN";
+		for (int i = 0; i < 11; i++)
+			if (p.held >> i & 1) s += std::string(" ") + names[i];
+		line(s, CAR_COLORS[1]);
+		line(3 + k < (int)debugLines.size() ? debugLines[3 + k] : "", CHALK);
+	}
+}
+
 void Game::update(float dt, Pad *pads)
 {
+	for (int k = 0; k < 4; k++)
+		pad[k] = pads[k];
+	updateDebug(dt);
 	dt = clampf(dt, 0, .1f);
 	clock += dt;
 	shown += dt;
 	messageTime -= dt;
-	for (int k = 0; k < 4; k++)
-		pad[k] = pads[k];
 	if (!painting && (screen != RACE || paused))
 	{
 		// whoever presses something controls the menu, except while everybody is choosing a car
@@ -877,6 +963,7 @@ void Game::draw()
 		stroke(l, Pen(CAR_COLORS[1], 3.4f, 5, .8f));
 		text(message.c_str(), W / 2, 241 - size / 2, size, CHALK, 1);
 	}
+	if (debug) drawDebug();
 	if (pad[master].connected && (screen != RACE || paused) && (screen == PAINT || (usedPointer && pad[master].pointing)))
 	{
 		Vec c = cursor(); // a piece of chalk, its tip is the exact spot

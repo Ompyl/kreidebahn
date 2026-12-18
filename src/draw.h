@@ -31,4 +31,5 @@ std::vector<Line> path(const char *d); // SVG subset: M L Q Z, absolute
 float textWidth(const char *s, float size);
 // align: 0 left, 1 centre, 2 right. y is the top of the capitals, size their height
 void text(const char *s, float x, float y, float size, Color c = CHALK, int align = 0, float width = 0);
+void plainText(const char *s, float x, float y, float size, Color c); // thin, without chalk: much faster
 extern float boil; // time in seconds, makes moving things shiver; 0 for still pictures

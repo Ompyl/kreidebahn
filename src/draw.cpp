@@ -217,13 +217,35 @@ static const Glyph glyphs[] = {
 	{">", 4, "M0,1.8L4,5.2L0,8.6"}, {"<", 4, "M4,1.8L0,5.2L4,8.6"},
 };
 
-struct Parsed { float w; std::vector<Line> lines; };
+struct Segment { Vec a, b, dir; };
+struct Parsed { float w; std::vector<Line> lines; std::vector<Segment> thin; };
+
+static std::vector<Segment> thinOut(const std::vector<Line> &lines)
+{
+	std::vector<Segment> out;
+	for (auto &l : lines)
+		for (size_t i = 0, j; i + 1 < l.size(); i = j)
+		{
+			j = i + 1;
+			Vec first = l[j] - l[i];
+			// curves get by with fewer points, corners stay
+			for (Vec n; j + 1 < l.size() && (n = l[j + 1] - l[j], dot(first, n) > .85f * first.len() * n.len()); j++);
+			Vec d = l[j] - l[i];
+			float n = d.len();
+			out.push_back({l[i], l[j], n > .01f ? d * (1 / n) : Vec(1, 0)});
+		}
+	return out;
+}
+
 static const Parsed *glyph(const char *&s)
 {
 	static std::map<std::string, Parsed> font;
 	if (font.empty())
 		for (auto &g : glyphs)
-			font[g.c] = {g.w, path(g.d)};
+			{
+			auto lines = path(g.d);
+			font[g.c] = {g.w, lines, thinOut(lines)};
+		}
 	int n = (*s & 0x80) ? ((*s & 0xE0) == 0xC0 ? 2 : 3) : 1;
 	std::string key;
 	while (n-- && *s)
@@ -264,5 +286,23 @@ void text(const char *s, float x, float y, float size, Color c, int align, float
 		}
 		x += (g ? g->w + GAP : SPACE) * size / 10;
 		i++;
+	}
+}
+
+void plainText(const char *s, float x, float y, float size, Color c)
+{
+	use(c, TEX_NONE);
+	const float k = size / 10, r = .9f;
+	while (*s)
+	{
+		const Parsed *g = glyph(s);
+		if (g)
+			for (auto &t : g->thin)
+			{
+				Vec d = t.dir * r, a = t.a * k + Vec(x, y) - d, b = t.b * k + Vec(x, y) + d, e = d.left();
+				for (Vec v : {a + e, b + e, b - e, a - e})
+					batch.push_back({v.x, v.y, 0, 0});
+			}
+		x += (g ? g->w + GAP : SPACE) * k;
 	}
 }

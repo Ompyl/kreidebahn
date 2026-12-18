@@ -24,6 +24,8 @@ private:
 	void layout();
 	void drawStatic();
 	void drawButtons();
+	void updateDebug(float dt);
+	void drawDebug();
 	void updatePaint(float dt);
 	void updateDecorate();
 	void updateJoin(Pad *pads);
@@ -58,5 +60,10 @@ private:
 	int humans() const;
 	int maxComputers() const; // as many as there are cars left
 	bool missing = false, updateShown = false;
+
+	bool debug = false;
+	float comboHeld = 0, debugAge = 0, slowest = 0;
+	int debugFrames = 0;
+	std::vector<std::string> debugLines;
 };
 std::string timeText(float s);

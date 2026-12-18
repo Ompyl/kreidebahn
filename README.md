@@ -13,12 +13,18 @@ Everything is drawn and all sounds are calculated by the program; there are no i
 | Driving (remote sideways) | 2 gas, 1 brake, D-pad or tilting steers, HOME or + pauses |
 | Driving (Nunchuk) | A gas, B or Z brake, stick steers |
 
+In the pause menu the D-pad works both ways, with the remote upright and sideways. Remotes with Motion Plus, plugged on or
+built in, work like all others; the gyroscope is not used.
+
 Steering modes: `STEUERKREUZ` (D-pad), `KIPPEN` (tilt), `LEICHT` (automatic gas and steering help, for
 small children). `COMPUTER` adds computer cars as long as there are free cars, none by default. One player
 alone races against the ghost of the best lap.
 
 From the 1st of December to the 6th of January the board turns wintry by itself (`src/winter.cpp`): snow, a
 string of lights, a fir, hats for the drivers. It depends on the date set on the Wii.
+
+Holding B, 1, - and down on the D-pad for a second shows or hides a debug display: frame rate, memory, update, and for
+each remote its buttons, tilt, pointer, Motion Plus, battery, packets per second and refused commands.
 
 ## Install
 
@@ -32,7 +38,8 @@ best times are text files in `apps/kreidebahn/tracks`. Without an SD card the ga
 - `bash test/run.sh` (Linux or WSL) plays the game on the PC with sanitizers on: all tracks with computer
   cars, random scribbles, every menu, saving and loading, random button mashing. Pictures go to `test/out`
 - `python test/dolphin/run.py <empty folder>` plays the Wii build in Dolphin with a user folder of its own.
-  It needs a build made with `bash build.sh TIMING=1`
+  It needs a build made with `bash build.sh TIMING=1`. `test/dolphin/remotes.py` does the same for remotes with Motion
+  Plus and Nunchuk, the pause menu and the debug display
 
 ## Code
 

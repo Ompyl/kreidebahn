@@ -16,6 +16,7 @@
 #include "../src/sound.h"
 #include "../src/winter.h"
 #include "net.h"
+#include "remotes.h"
 
 static GXRModeObj mode;
 static void *xfb[2];
@@ -269,6 +270,23 @@ static void update()
 }
 }
 
+static int cpuTime; // of the last frame, in microseconds
+
+namespace machine
+{
+std::string info()
+{
+	char b[160];
+	time_t now = time(nullptr);
+	const tm *t = localtime(&now);
+	int free = (SYS_GetArena1Size() + SYS_GetArena2Size() + mallinfo().fordblks) / 1024;
+	snprintf(b, sizeof(b), "CPU %d.%d MS   SPEICHER FREI %d KB   SD %s   DATUM %02d.%02d.%d %02d:%02d", cpuTime / 1000, cpuTime / 100 % 10, free,
+			 storage::available() ? "JA" : "NEIN", t->tm_mday, t->tm_mon + 1, t->tm_year + 1900, t->tm_hour, t->tm_min);
+	return b;
+}
+std::string pad(int k) { return remotes::info(k); }
+}
+
 static void readPads(Pad *pads, float *rumble, float dt)
 {
 	static const int map[][2] = {{WPAD_BUTTON_A, BTN_A}, {WPAD_BUTTON_B, BTN_B}, {WPAD_BUTTON_1, BTN_1}, {WPAD_BUTTON_2, BTN_2}, {WPAD_BUTTON_PLUS, BTN_PLUS}, {WPAD_BUTTON_MINUS, BTN_MINUS}, {WPAD_BUTTON_HOME, BTN_HOME}, {WPAD_BUTTON_UP, BTN_UP}, {WPAD_BUTTON_DOWN, BTN_DOWN}, {WPAD_BUTTON_LEFT, BTN_LEFT}, {WPAD_BUTTON_RIGHT, BTN_RIGHT}};
@@ -365,6 +383,7 @@ int main(int, char **argv)
 		game.update(dt, pads);
 		audio::update();
 		game.draw();
+		cpuTime = ticks_to_microsecs(gettime() - now);
 #ifdef TIMING
 		static int frame, worst;
 		int us = ticks_to_microsecs(gettime() - now);
