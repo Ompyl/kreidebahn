@@ -239,7 +239,7 @@ static bool download(Host &host, const std::string &root, const File &f, uint32_
 		return false;
 	Sha256 sha;
 	uint32_t size = 0;
-	bool good = host.get("files/" + f.hash, f.size, [&](const uint8_t *d, size_t n) {
+	bool good = host.get(f.hash, f.size, [&](const uint8_t *d, size_t n) {
 		sha.add(d, n);
 		size += n;
 		done += n;

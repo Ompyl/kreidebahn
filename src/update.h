@@ -32,7 +32,7 @@ bool parse(const std::string &body, List &out);
 struct Host // what the machine has to offer
 {
 	typedef std::function<bool(const uint8_t *, size_t)> Sink;
-	virtual bool get(const std::string &name, uint32_t maxSize, const Sink &sink) = 0; // name is relative to the server folder
+	virtual bool get(const std::string &name, uint32_t maxSize, const Sink &sink) = 0; // list.txt or the hash of a file
 	virtual bool verify(const uint8_t hash[32], const std::vector<uint8_t> &signature) = 0;
 	virtual void lock() {}	 // around everything that touches the card
 	virtual void unlock() {}

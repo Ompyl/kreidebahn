@@ -3,7 +3,7 @@
 include $(DEVKITPPC)/wii_rules
 
 # make UPDATE_URL=http://...  asks another server for updates
-UPDATE_URL ?= https://raw.githubusercontent.com/Ompyl/kreidebahn/updates/
+UPDATE_URL ?= https://github.com/Ompyl/kreidebahn/releases/latest/download/
 VERSION := $(shell sed -n 's/.*<version>\(.*\)<.*/\1/p' meta/meta.xml)
 
 SRC     := $(wildcard src/*.cpp) $(wildcard wii/*.cpp)

@@ -132,13 +132,28 @@ struct WiiHost : update::Host
 {
 	bool get(const std::string &name, uint32_t maxSize, const Sink &sink) override
 	{
-		const std::string url = UPDATE_URL + name;
-		const bool tls = url.compare(0, 8, "https://") == 0;
-		const size_t from = tls ? 8 : 7, slash = url.find('/', from);
-		std::string host = url.substr(from, slash - from);
+		std::string url = UPDATE_URL + name;
+		for (int hops = 0; hops < 5; hops++) // GitHub sends release files from somewhere else
+			if (fetch(url, maxSize, sink))
+				return !url.empty();
+		return false;
+	}
+
+	// true when done: url is empty after a failure, or is the new address to go to
+	bool fetch(std::string &url, uint32_t maxSize, const Sink &sink)
+	{
+		const std::string name = url;
+		url.clear();
+		if (name.compare(0, 7, "http://") != 0 && name.compare(0, 8, "https://") != 0)
+			return true;
+		const bool tls = name.compare(0, 8, "https://") == 0;
+		const size_t from = tls ? 8 : 7, slash = name.find('/', from);
+		if (slash == std::string::npos)
+			return true;
+		std::string host = name.substr(from, slash - from);
 		int port = tls ? 443 : 80;
 		const size_t colon = host.find(':');
-		const std::string request = "GET " + url.substr(slash) + " HTTP/1.1\r\nHost: " + host + "\r\nUser-Agent: Kreidebahn/" VERSION "\r\nConnection: close\r\n\r\n";
+		const std::string request = "GET " + name.substr(slash) + " HTTP/1.1\r\nHost: " + host + "\r\nUser-Agent: Kreidebahn/" VERSION "\r\nConnection: close\r\n\r\n";
 		if (colon != std::string::npos)
 		{
 			port = atoi(host.c_str() + colon + 1);
@@ -146,12 +161,12 @@ struct WiiHost : update::Host
 		}
 		Connection c;
 		if (!c.open(host, port, tls))
-			return false;
+			return true;
 		for (size_t at = 0; at < request.size();)
 		{
 			int n = c.transfer((void *)(request.data() + at), request.size() - at, true);
 			if (n < 0)
-				return false;
+				return true;
 			at += n;
 		}
 		// the network module wants aligned memory
@@ -162,28 +177,39 @@ struct WiiHost : update::Host
 		{
 			int n = c.transfer(buffer, sizeof(buffer), false);
 			if (n < 0 || head.size() > 16 * 1024)
-				return false;
+				return true;
 			head.append((const char *)buffer, n);
 		}
 		std::string rest = head.substr(end + 4);
 		head.resize(end + 2);
 		const int code = head.size() > 12 ? atoi(head.c_str() + 9) : 0;
-		for (char &x : head) x = tolower(x);
+		std::string lower = head;
+		for (char &x : lower) x = tolower(x);
+		const size_t location = lower.find("\r\nlocation:");
+		if ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && location != std::string::npos)
+		{
+			size_t a = head.find_first_not_of(' ', location + 11), b = head.find("\r\n", a);
+			url = head.substr(a, b - a);
+			LOG("%d to %.60s\n", code, url.c_str());
+			return false;
+		}
+		head = lower;
 		const size_t length = head.find("\r\ncontent-length:");
 		const uint32_t size = length == std::string::npos ? 0 : strtoul(head.c_str() + length + 17, nullptr, 10);
-		LOG("%s: %d, %u bytes\n", name.c_str(), code, (unsigned)size);
+		LOG("%.60s: %d, %u bytes\n", name.c_str(), code, (unsigned)size);
 		if (code != 200 || size == 0 || size > maxSize || rest.size() > size)
-			return false;
+			return true;
 		uint32_t left = size - rest.size();
 		if (!rest.empty() && !sink((const uint8_t *)rest.data(), rest.size()))
-			return false;
+			return true;
 		while (left)
 		{
 			int n = c.transfer(buffer, left < sizeof(buffer) ? left : sizeof(buffer), false);
 			if (n < 0 || !sink(buffer, n))
-				return false;
+				return true;
 			left -= n;
 		}
+		url = name;
 		return true;
 	}
 
