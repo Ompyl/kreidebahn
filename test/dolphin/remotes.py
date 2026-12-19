@@ -18,7 +18,7 @@ def config(name, text):
         f.write(text)
 config("Dolphin.ini", "[Analytics]\nPermissionAsked = True\nEnabled = False\n[AutoUpdate]\nUpdateTrack =\n[Interface]\nConfirmStop = False\n"
        "[Core]\nWiiSDCard = True\nWiiSDCardAllowWrites = True\nWiiSDCardEnableFolderSync = True\n[Input]\nBackgroundInput = True\n"
-       "[Movie]\nDumpFrames = True\nDumpFramesSilent = True\n[DSP]\nVolume = 0\n")
+       "[Movie]\nDumpFrames = True\nDumpFramesSilent = True\n[DSP]\nVolume = 0\nDumpAudio = True\nDumpAudioSilent = True\n")
 config("GFX.ini", "[Hardware]\nAdapter = 1\n[Settings]\nDumpFramesAsImages = True\nInternalResolution = 1\n")
 config("DSUClient.ini", f"[Server]\nEnabled = True\nEntries = test:127.0.0.1:{port};\n")
 config("Logger.ini", "[Options]\nVerbosity = 4\nWriteToFile = True\nWriteToConsole = False\n[Logs]\nOSREPORT = True\nOSREPORT_HLE = True\n")

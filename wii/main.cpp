@@ -192,7 +192,7 @@ struct Sample { void *data = nullptr; int size = 0; };
 static Sample sounds[SND_COUNT], loops[LOOP_COUNT];
 static float loopVolume[LOOP_COUNT], loopPitch[LOOP_COUNT];
 static bool loopOn[LOOP_COUNT];
-static volatile bool musicReady;
+static volatile int musicReady; // how many of the two pieces
 
 static Sample toSample(const std::vector<int16_t> &v)
 {
@@ -209,7 +209,9 @@ static Sample toSample(const std::vector<int16_t> &v)
 static void *musicThread(void *)
 {
 	loops[LOOP_MUSIC] = toSample(makeLoop(LOOP_MUSIC)); // takes a moment, the title is already shown
-	musicReady = true;
+	musicReady = 1;
+	loops[LOOP_RACE] = toSample(makeLoop(LOOP_RACE));
+	musicReady = 2;
 	return nullptr;
 }
 
@@ -251,7 +253,7 @@ static void update()
 {
 	for (int l = 0; l < LOOP_COUNT; l++)
 	{
-		if (l == LOOP_MUSIC && !musicReady)
+		if ((l == LOOP_MUSIC && musicReady < 1) || (l == LOOP_RACE && musicReady < 2))
 			continue;
 		int vol = (int)(loopVolume[l] * 255), pitch = (int)(RATE * loopPitch[l]);
 		if (vol > 0 && !loopOn[l] && loops[l].data)

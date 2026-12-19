@@ -62,6 +62,7 @@ void Game::go(Screen s)
 	if (s != RACE)
 		for (int k = 0; k < 4; k++)
 			audio::loop((Loop)(LOOP_ENGINE0 + k), 0);
+	audio::loop(LOOP_RACE, 0);
 	audio::loop(LOOP_MUSIC, s == RACE ? 0 : s == PAINT || s == DECORATE ? .22f : .4f);
 	if (s == PAINT) drawing.clear();
 	if (s == SELECT) page = std::min(page, ((int)tracks.size() - 1) / PER_PAGE);
@@ -641,6 +642,8 @@ void Game::update(float dt, Pad *pads)
 			activate(ID_RESUME);
 		else
 			menuInput(pads);
+		if (screen == RACE) // from the start signal on, quiet during a pause
+			audio::loop(LOOP_RACE, race.countdown > 0 ? 0 : paused ? .1f : .3f);
 		if (screen == RACE)
 			for (int k = 0; k < 4; k++)
 			{

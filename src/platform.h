@@ -31,7 +31,7 @@ struct Pad
 };
 
 enum Sound { SND_CLICK, SND_BACK, SND_BEEP, SND_GO, SND_LAP, SND_BUMP, SND_TURBO, SND_SLIP, SND_WIN, SND_PLACE, SND_COUNT };
-enum Loop { LOOP_MUSIC, LOOP_CHALK, LOOP_ENGINE0, LOOP_COUNT = LOOP_ENGINE0 + 4 };
+enum Loop { LOOP_MUSIC, LOOP_CHALK, LOOP_RACE, LOOP_ENGINE0, LOOP_COUNT = LOOP_ENGINE0 + 4 };
 constexpr int RATE = 24000;
 
 // For the debug display, in capital letters. Asked a few times per second while it is shown.

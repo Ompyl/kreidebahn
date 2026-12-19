@@ -75,7 +75,8 @@ std::string pad(int k) { return k ? "MOTION PLUS: NEIN" : "MOTION PLUS: EINGEBAU
 namespace audio
 {
 void play(Sound s, float v, float p) { assert(s < SND_COUNT && v >= 0 && v <= 1 && p > .2f && p < 3); }
-void loop(Loop l, float v, float p) { assert(l < LOOP_COUNT && v >= 0 && v <= 1 && p > .2f && p < 5); }
+float volume[LOOP_COUNT];
+void loop(Loop l, float v, float p) { assert(l < LOOP_COUNT && v >= 0 && v <= 1 && p > .2f && p < 5); volume[l] = v; }
 }
 
 static void shot(const char *name)
@@ -412,11 +413,13 @@ static void testPlay()
 		{
 			seen[0] = true;
 			p.see("08_countdown");
+			CHECK(!audio::volume[LOOP_RACE] && !audio::volume[LOOP_MUSIC]);
 		}
 		if (!seen[1] && p.g.race.time > 5)
 		{
 			seen[1] = true;
 			p.see("09_race");
+			CHECK(audio::volume[LOOP_RACE] > 0 && !audio::volume[LOOP_MUSIC]);
 			p.pads[0].held = 0;
 			p.press(BTN_HOME);
 			CHECK(p.g.paused);
@@ -478,6 +481,7 @@ static void testPlay()
 	for (auto &q : p.pads) q.held = 0;
 	p.wait(1.6f);
 	p.see("11_result");
+	CHECK(!audio::volume[LOOP_RACE] && audio::volume[LOOP_MUSIC] > 0);
 	printf("race: %.1f s, best lap %.2f, ghost %zu\n", p.g.race.time, p.g.tracks[6].best, p.g.tracks[6].ghost.size());
 	CHECK(p.g.tracks[6].best > 0);
 	p.click("ANDERE");
@@ -793,7 +797,7 @@ int main(int argc, char **argv)
 	testMonkeys(rounds / 8 + 1);
 	testFiles();
 	for (int i = 0; i < SND_COUNT; i++) CHECK(makeSound((Sound)i).size() > 500);
-	for (Loop l : {LOOP_MUSIC, LOOP_CHALK, LOOP_ENGINE0})
+	for (Loop l : {LOOP_MUSIC, LOOP_CHALK, LOOP_RACE, LOOP_ENGINE0})
 	{
 		auto s = makeLoop(l);
 		char n[32];
