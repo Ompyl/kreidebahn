@@ -38,7 +38,8 @@ best times are text files in `apps/kreidebahn/tracks`. Without an SD card the ga
 - `bash test/run.sh` (Linux or WSL) plays the game on the PC with sanitizers on: all tracks with computer
   cars, random scribbles, every menu, saving and loading, random button mashing. Pictures go to `test/out`
 - `python test/dolphin/run.py <empty folder>` plays the Wii build in Dolphin with a user folder of its own.
-  It needs a build made with `bash build.sh TIMING=1`. `test/dolphin/remotes.py` does the same for remotes with Motion
+  It needs a build made with `bash build.sh TIMING=1`. `test/dolphin/power.py` presses the power button,
+  `test/dolphin/remotes.py` does the same for remotes with Motion
   Plus and Nunchuk, the pause menu and the debug display
 
 ## Code

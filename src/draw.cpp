@@ -292,7 +292,7 @@ void text(const char *s, float x, float y, float size, Color c, int align, float
 void plainText(const char *s, float x, float y, float size, Color c)
 {
 	use(c, TEX_NONE);
-	const float k = size / 10, r = .9f;
+	const float k = size / 10, r = 1.15f;
 	while (*s)
 	{
 		const Parsed *g = glyph(s);

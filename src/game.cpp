@@ -553,12 +553,12 @@ void Game::updateDebug(float dt)
 
 void Game::drawDebug()
 {
-	const float size = 10, high = 18, x = 30;
+	const float size = 14, high = 23, x = 36;
 	int lines = 3;
 	for (auto &p : pad)
 		lines += p.connected ? 2 : 1;
-	float y = 56;
-	fillRect(x - 12, y - 10, W - 2 * x + 24, lines * high + 14, {0, 0, 0, 205});
+	float y = 58;
+	fillRect(x - 14, y - 11, W - 2 * x + 28, lines * high + 12, {0, 0, 0, 235});
 	auto line = [&](const std::string &s, Color c) {
 		float w = textWidth(s.c_str(), size);
 		plainText(s.c_str(), x, y, w > W - 2 * x ? size * (W - 2 * x) / w : size, c);
@@ -574,7 +574,7 @@ void Game::drawDebug()
 		if (!p.connected)
 		{
 			snprintf(b, sizeof(b), "%d: NICHT VERBUNDEN", k + 1);
-			line(b, DIM);
+			line(b, {0xB0, 0xB0, 0xAC, 255});
 			continue;
 		}
 		snprintf(b, sizeof(b), "%d%s: KIPPEN %.2f   ZEIGER ", k + 1, k == master ? " (MENÜ)" : "", p.tilt);
@@ -643,7 +643,14 @@ void Game::update(float dt, Pad *pads)
 		else
 			menuInput(pads);
 		if (screen == RACE) // from the start signal on, quiet during a pause
-			audio::loop(LOOP_RACE, race.countdown > 0 ? 0 : paused ? .07f : .22f);
+		{
+			// a little faster as soon as the first car is in its last lap
+			bool last = false;
+			for (auto &c : race.cars)
+				last = last || (c.active && c.lap >= race.laps - 1);
+			musicSpeed = race.countdown > 0 ? 1 : musicSpeed + ((last ? 1.1f : 1) - musicSpeed) * std::min(1.f, dt * 3);
+			audio::loop(LOOP_RACE, race.countdown > 0 ? 0 : paused ? .07f : .22f, musicSpeed);
+		}
 		if (screen == RACE)
 			for (int k = 0; k < 4; k++)
 			{
@@ -701,6 +708,7 @@ void Game::drawStatic()
 	case TITLE:
 	{
 		text("KREIDEBAHN", W / 2, 70, 64, CHALK, 1, 8);
+		text("VERSION " VERSION, W - 44, 466, 11, fade(DIM, .8f), 2);
 		stroke({{182, 162}, {420, 155}, {672, 160}}, Pen(CAR_COLORS[0], 5, 4, 1.6f));
 		stroke(circle({130, 300}, 72, 52), Pen(DIM, 3, 7, 1.5f));
 		stroke(circle({130, 300}, 42, 24), Pen(DIM, 3, 8, 1.5f));

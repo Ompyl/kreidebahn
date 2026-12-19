@@ -6,11 +6,13 @@
 #include <math.h>
 #include <ogc/conf.h>
 #include <ogc/lwp_watchdog.h>
+#include <ogc/stm.h>
 #include <sdcard/wiisd_io.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 #include <wiiuse/wpad.h>
 #include "../src/game.h"
 #include "../src/sound.h"
@@ -282,7 +284,7 @@ std::string info()
 	time_t now = time(nullptr);
 	const tm *t = localtime(&now);
 	int free = (SYS_GetArena1Size() + SYS_GetArena2Size() + mallinfo().fordblks) / 1024;
-	snprintf(b, sizeof(b), "CPU %d.%d MS   SPEICHER FREI %d KB   SD %s   DATUM %02d.%02d.%d %02d:%02d", cpuTime / 1000, cpuTime / 100 % 10, free,
+	snprintf(b, sizeof(b), "CPU %d.%d MS   FREI %d MB   SD %s   %02d.%02d.%d %02d:%02d", cpuTime / 1000, cpuTime / 100 % 10, free / 1024,
 			 storage::available() ? "JA" : "NEIN", t->tm_mday, t->tm_mon + 1, t->tm_year + 1900, t->tm_hour, t->tm_min);
 	return b;
 }
@@ -339,6 +341,30 @@ static void readPads(Pad *pads, float *rumble, float dt)
 			WPAD_Rumble(k, on);
 		rumbling[k] = on;
 	}
+}
+
+// Straight to the power switch. SYS_ResetSystem() would first take the Bluetooth driver apart, while the remotes
+// are still saying goodbye; switching off crashed on a real Wii.
+static void switchOff()
+{
+	for (int k = 0; k < 4; k++)
+		WPAD_Disconnect(k);
+	for (u64 t = gettime(); ticks_to_millisecs(gettime() - t) < 1000; usleep(10000))
+	{
+		bool gone = true;
+		for (int k = 0; k < 4; k++)
+			gone = gone && WPAD_Probe(k, nullptr) == WPAD_ERR_NO_CONTROLLER;
+		if (gone) break;
+	}
+	if (CONF_GetShutdownMode() == CONF_SHUTDOWN_IDLE) // WiiConnect24 stays on, with the light as set in the Wii Menu
+	{
+		int light = CONF_GetIdleLedMode();
+		if (light >= 0 && light <= 2) STM_SetLedMode(light);
+		STM_ShutdownToIdle();
+		sleep(5);
+	}
+	STM_ShutdownToStandby();
+	for (;;) sleep(1); // never back into a program without its devices
 }
 
 int main(int, char **argv)
@@ -410,8 +436,10 @@ int main(int, char **argv)
 	VIDEO_WaitVSync();
 	net::stop(); // from here on it does not touch the card any more
 	fatUnmount("sd:");
+	if (powerOff)
+		switchOff();
 	WPAD_Shutdown();
 	// always the Wii Menu, also when the Homebrew Channel started the game
-	SYS_ResetSystem(powerOff ? SYS_POWEROFF : SYS_RETURNTOMENU, 0, 0);
+	SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
 	return 0;
 }

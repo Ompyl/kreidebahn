@@ -75,8 +75,8 @@ std::string pad(int k) { return k ? "MOTION PLUS: NEIN" : "MOTION PLUS: EINGEBAU
 namespace audio
 {
 void play(Sound s, float v, float p) { assert(s < SND_COUNT && v >= 0 && v <= 1 && p > .2f && p < 3); }
-float volume[LOOP_COUNT];
-void loop(Loop l, float v, float p) { assert(l < LOOP_COUNT && v >= 0 && v <= 1 && p > .2f && p < 5); volume[l] = v; }
+float volume[LOOP_COUNT], speed[LOOP_COUNT];
+void loop(Loop l, float v, float p) { assert(l < LOOP_COUNT && v >= 0 && v <= 1 && p > .2f && p < 5); volume[l] = v; speed[l] = p; }
 }
 
 static void shot(const char *name)
@@ -396,6 +396,7 @@ static void testPlay()
 	// the humans steer with the real buttons
 	int frames = 0;
 	bool seen[3] = {};
+	int before = 0, fastLaps = 0;
 	while (p.g.screen == Game::RACE && frames++ < 50 * 200)
 	{
 		for (int k = 0; k < 2; k++)
@@ -409,6 +410,16 @@ static void testPlay()
 			else q.tilt = clampf(e * 2, -1, 1);
 		}
 		p.frame(.02f, frames % 25 == 0);
+		int lead = 0;
+		for (auto &c : p.g.race.cars) lead = std::max(lead, c.lap);
+		if (p.g.screen == Game::RACE && lead != before)
+		{
+			before = lead;
+			p.wait(2); // it takes a moment
+			bool fast = audio::speed[LOOP_RACE] > 1.09f;
+			CHECK(fast == (lead >= p.g.race.laps - 1));
+			fastLaps += fast && lead < p.g.race.laps;
+		}
 		if (!seen[0] && p.g.race.countdown < 1.9f)
 		{
 			seen[0] = true;
@@ -478,6 +489,7 @@ static void testPlay()
 		}
 	}
 	CHECK(p.g.screen == Game::RESULT);
+	CHECK(fastLaps == 1);
 	for (auto &q : p.pads) q.held = 0;
 	p.wait(1.6f);
 	p.see("11_result");

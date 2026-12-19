@@ -86,9 +86,9 @@ std::string remotes::info(int k)
 		IRQ_Restore(level);
 	}
 	static const char *plus[] = {"?", "NEIN", "ANGESTECKT", "EINGEBAUT"};
-	const char *extension = type == WPAD_EXP_NONE ? "NICHTS" : type == WPAD_EXP_NUNCHUK ? "NUNCHUK" : "ANDERES";
+	const char *extension = type == WPAD_EXP_NONE ? "KEIN NUNCHUK" : type == WPAD_EXP_NUNCHUK ? "NUNCHUK" : "ANDERES ZUBEHÖR";
 	char b[160];
-	snprintf(b, sizeof(b), "MOTION PLUS: %s   DRAN: %s   AKKU %d   %d PAKETE/S   ART %02X   FEHLER %d", plus[r.motionPlus], extension,
+	snprintf(b, sizeof(b), "MOTION PLUS: %s   %s   AKKU %d   %d/S   ART %02X   FEHLER %d", plus[r.motionPlus], extension,
 			 WPAD_BatteryLevel(k), rate[k], r.report, (int)r.errors);
 	return b;
 }

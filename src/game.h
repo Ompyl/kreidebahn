@@ -64,6 +64,7 @@ private:
 	bool debug = false;
 	float comboHeld = 0, debugAge = 0, slowest = 0;
 	int debugFrames = 0;
+	float musicSpeed = 1;
 	std::vector<std::string> debugLines;
 };
 std::string timeText(float s);
