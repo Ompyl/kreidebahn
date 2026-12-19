@@ -97,45 +97,93 @@ static std::vector<int16_t> finishMusic(Buf &b)
 	return finish(b, .6f);
 }
 
-// For the race: 32 bars in A minor, straight and fast, with bass and drums
+// For the race: an electronic night drive in D minor. These instruments run over the end into the beginning
+static void bell(Buf &b, float at, float freq, float len, float vol)
+{
+	size_t s = at * RATE, n = len * RATE;
+	float ph = 0;
+	for (size_t i = 0; i < n; i++)
+	{
+		float t = i / (float)RATE, e = fminf(1, t * 250) * fminf(1, (n - i) / 300.f) * expf(-t * 4);
+		ph += freq / RATE;
+		ph -= (int)ph;
+		b[(s + i) % b.size()] += vol * e * (sinf(TAU * ph) + .45f * sinf(TAU * 2 * ph) * expf(-t * 5) + .3f * sinf(TAU * 4 * ph) * expf(-t * 12));
+	}
+}
+
+static void bass(Buf &b, float at, float freq, float len, float vol)
+{
+	static Buf saw; // one period of a soft sawtooth
+	if (saw.empty())
+		for (int i = 0; i <= 1024; i++)
+		{
+			float v = 0;
+			for (int h = 1; h <= 12; h++) v += sinf(TAU * h * i / 1024) / h;
+			saw.push_back(v);
+		}
+	size_t s = at * RATE, n = len * RATE;
+	float ph = 0, y = 0;
+	for (size_t i = 0; i < n; i++)
+	{
+		float t = i / (float)RATE, e = fminf(1, t * 250) * fminf(1, (n - i) / 300.f) * expf(-t * 3);
+		ph += freq / RATE;
+		ph -= (int)ph;
+		y += (saw[(int)(ph * 1024)] - y) * (.06f + .3f * expf(-t * 14)); // gets duller, like a filter closing
+		b[(s + i) % b.size()] += y * e * vol;
+	}
+}
+
+static void kick(Buf &b, float at, float vol)
+{
+	size_t s = at * RATE, n = .14f * RATE;
+	float ph = 0;
+	for (size_t i = 0; i < n; i++)
+	{
+		float t = i / (float)n;
+		ph += TAU * (48 + 110 * expf(-t * 7)) / RATE;
+		b[(s + i) % b.size()] += sinf(ph) * vol * (1 - t) * fminf(1, i / 40.f);
+	}
+}
+
+static void drum(Buf &b, float at, float len, float vol, float low, bool bright, Rng &r) // snare or, if bright, hi-hat
+{
+	size_t s = at * RATE, n = len * RATE;
+	float y = 0;
+	for (size_t i = 0; i < n; i++)
+	{
+		float x = r.range(-1, 1);
+		y += (x - y) * low;
+		b[(s + i) % b.size()] += (bright ? x - y : y) * vol * powf(1 - i / (float)n, 2);
+	}
+}
+
 static std::vector<int16_t> makeRaceMusic()
 {
-	Rng r(9);
-	const float half = 30 / 144.0f; // an eighth
-	enum { Am, F, C, G, E };
-	const int chord[][3] = {{9, 12, 16}, {5, 9, 12}, {0, 4, 7}, {7, 11, 14}, {4, 8, 11}}, root[] = {-15, -19, -12, -17, -20};
-	const int chords[32] = {Am, F, C, G, Am, F, G, Am, F, G, C, Am, F, G, E, E, Am, F, C, G, Am, F, G, Am, Am, Am, F, F, C, C, G, E};
-	// eighths, -1 is a rest. The last 8 bars have no tune, only the broken chords
-	const int tune[24][8] = {
-		{21, -1, 21, 19, 21, -1, 24, -1}, {21, -1, 19, 17, -1, 16, 17, -1}, {19, -1, 16, -1, 12, -1, 16, 19}, {14, -1, -1, 16, 17, -1, 16, 14},
-		{21, -1, 21, 19, 21, -1, 24, -1}, {24, -1, 21, -1, 17, -1, 21, 24}, {23, -1, 23, 21, 19, -1, 14, -1}, {21, -1, -1, -1, -1, -1, 16, 19},
-		{17, -1, 21, -1, 24, -1, 21, -1}, {19, -1, 23, -1, 26, -1, 23, -1}, {28, -1, 24, -1, 19, -1, 24, -1}, {21, -1, 24, 23, 21, -1, -1, -1},
-		{17, 17, 21, -1, 24, -1, 21, -1}, {19, 19, 23, -1, 26, -1, 23, -1}, {28, -1, 26, -1, 23, -1, 20, -1}, {16, -1, 20, -1, 23, -1, 26, -1},
-		{21, -1, 21, 19, 21, -1, 24, -1}, {21, -1, 19, 17, -1, 16, 17, -1}, {19, -1, 16, -1, 12, -1, 16, 19}, {14, -1, -1, 16, 17, -1, 16, 14},
-		{21, -1, 21, 19, 21, -1, 24, -1}, {24, -1, 21, -1, 17, -1, 21, 24}, {23, 24, 26, -1, 23, -1, 19, -1}, {21, -1, 24, -1, 21, -1, -1, -1}};
-	Buf b((size_t)(32 * 8 * half * RATE));
-	for (int bar = 0; bar < 32; bar++)
-		for (int e = 0; e < 8; e++)
+	Rng r(5);
+	const int bars = 16;
+	const float half = 30 / 128.0f; // an eighth
+	const int chords[8][3] = {{2, 5, 9}, {2, 5, 9}, {-2, 2, 5}, {-2, 2, 5}, {5, 9, 12}, {5, 9, 12}, {0, 4, 7}, {-3, 1, 4}};
+	const int tune[bars][8] = { // eighths, -1: the note before rings on
+		{26, -1, -1, 21, -1, -1, 24, -1}, {21, -1, -1, -1, -1, -1, -1, -1}, {26, -1, -1, 22, -1, -1, 29, -1}, {26, -1, -1, -1, -1, -1, 24, 26},
+		{29, -1, -1, 24, -1, -1, 21, -1}, {24, -1, -1, -1, -1, -1, 21, 24}, {28, -1, -1, 24, -1, -1, 19, -1}, {21, -1, -1, 25, -1, -1, 28, -1},
+		{33, -1, 29, -1, 26, -1, 29, -1}, {33, -1, -1, 31, 29, -1, 26, -1}, {34, -1, 29, -1, 26, -1, 29, -1}, {34, -1, -1, 33, 29, -1, 26, -1},
+		{33, -1, 29, -1, 24, -1, 29, -1}, {33, -1, -1, 31, 29, -1, 24, -1}, {31, -1, 28, -1, 24, -1, 28, -1}, {25, -1, 28, -1, 31, -1, 33, -1}};
+	Buf b((size_t)(bars * 8 * half * RATE));
+	for (int bar = 0; bar < bars; bar++)
+	{
+		const int *c = chords[bar % 8];
+		for (int s = 0; s < 16; s++)
 		{
-			float at = (bar * 8 + e) * half;
-			const int *c = chord[chords[bar]];
-			bool calm = bar >= 24;
-			pluck(b, at, note(root[chords[bar]] + (e % 2 ? 12 : 0)), half * 1.2f, e % 2 ? .5f : .85f, r, true);
-			if (calm) // rises and falls through the chord
-			{
-				const int way[8] = {0, 1, 2, 3, 4, 3, 2, 1};
-				pluck(b, at, note(c[way[e] % 3] + way[e] / 3 * 12), half * 1.8f, .5f, r, true);
-			}
-			else
-			{
-				if (e % 4 == 3) pluck(b, at, note(c[0]), half, .22f, r, true), pluck(b, at, note(c[2]), half, .22f, r, true);
-				if (tune[bar][e] >= 0) pluck(b, at, note(tune[bar][e]), half * 2, .7f, r, true);
-			}
-			if (e % 4 == 0) tone(b, at, 105, .12f, .55f, -.55f);
-			if (e % 4 == 2) noise(b, at, .11f, 1.1f, .45f, r);
-			if (bar % 8 == 7 && e >= 6) noise(b, at, .08f, .8f, .3f, r); // leads to the next part
-			noise(b, at, .03f, e % 2 ? .3f : .18f, .95f, r);
+			float at = (bar * 16 + s) * half / 2;
+			if (s % 4 == 0) kick(b, at, .8f);
+			bass(b, at, note(c[0] - 24 + (s % 4 == 3 ? 12 : 0)), half * (s % 4 ? .5f : .45f), s % 4 ? .42f : .3f);
+			if (s % 8 == 4) drum(b, at, .16f, .8f, .55f, false, r);
+			if (s % 4 == 2) drum(b, at, .06f, .4f, .4f, true, r);
+			if (s % 3 == 0) bell(b, at, note(c[s / 3 % 3] + 12), .3f, .2f);
 		}
+		for (int e = 0; e < 8; e++)
+			if (tune[bar][e] >= 0) bell(b, (bar * 8 + e) * half, note(tune[bar][e]), .9f, .7f);
+	}
 	return finishMusic(b);
 }
 

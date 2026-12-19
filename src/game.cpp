@@ -643,7 +643,7 @@ void Game::update(float dt, Pad *pads)
 		else
 			menuInput(pads);
 		if (screen == RACE) // from the start signal on, quiet during a pause
-			audio::loop(LOOP_RACE, race.countdown > 0 ? 0 : paused ? .1f : .3f);
+			audio::loop(LOOP_RACE, race.countdown > 0 ? 0 : paused ? .07f : .22f);
 		if (screen == RACE)
 			for (int k = 0; k < 4; k++)
 			{
