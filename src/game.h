@@ -24,6 +24,8 @@ private:
 	void layout();
 	void drawStatic();
 	void drawButtons();
+	void drawTip();
+	void drawInfo();
 	void updateDebug(float dt);
 	void drawDebug();
 	void updatePaint(float dt);
@@ -40,6 +42,7 @@ private:
 	std::vector<MenuButton> buttons;
 	int focus = -1;
 	bool dirty = true, askQuit = false, paused = false, askDelete = false;
+	bool info = false, needRelease = false; // the explanation while drawing a track
 	float clock = 0, rest = 0, messageTime = 0, shown = 0;
 	std::string message;
 	Rng rng;

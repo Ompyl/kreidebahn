@@ -314,6 +314,19 @@ static void testPlay()
 	CHECK(p.g.screen == Game::PAINT);
 	p.wait(2);
 	p.see("03_paint_hint");
+	// the explanation, and closing it must not start a line
+	p.click("i");
+	CHECK(p.g.info && !p.g.painting);
+	p.see("03_info");
+	for (auto b : p.g.buttons) p.point({b.x + 20, b.y + 20});
+	p.pads[0].held = BTN_A;
+	p.wait(1);
+	CHECK(!p.g.info && !p.g.painting && p.g.screen == Game::PAINT);
+	p.pads[0].held = 0;
+	p.frame();
+	p.click("i");
+	p.press(BTN_B);
+	CHECK(!p.g.info && !p.g.painting);
 	p.paintLine({{300, 200}, {340, 200}, {330, 230}});
 	CHECK(p.g.screen == Game::PAINT);
 	p.see("04_too_short");
@@ -346,6 +359,24 @@ static void testPlay()
 	p.press(BTN_A);
 	CHECK(p.g.draft.items.size() == 3);
 	p.press(BTN_B);
+	CHECK(p.g.draft.items.size() == 2);
+	p.click("ZURÜCK");
+	CHECK(p.g.draft.items.size() == 1);
+	p.see("06_tip_undo");
+	for (auto b : std::vector<MenuButton>(p.g.buttons))
+	{
+		p.point({b.x + b.w / 2, b.y + b.h / 2});
+		p.see(("06_tip_" + b.label).c_str());
+	}
+	p.click("ZURÜCK");
+	p.click("ZURÜCK"); // nothing left
+	CHECK(p.g.draft.items.empty());
+	p.click("TURBO");
+	p.point(p.g.draft.at(40));
+	p.press(BTN_A);
+	p.click("TINTE");
+	p.point(p.g.draft.at(90));
+	p.press(BTN_A);
 	CHECK(p.g.draft.items.size() == 2);
 	p.click("FERTIG!");
 	CHECK(p.g.screen == Game::JOIN && p.g.tracks.size() == 7 && !p.g.tracks.back().file.empty());

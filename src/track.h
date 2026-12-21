@@ -2,7 +2,7 @@
 #include "draw.h"
 
 constexpr float HALF = 27, SPACING = 8; // half road width, distance of the centre points
-constexpr float EDGE_X = 30, EDGE_TOP = 48, EDGE_BOTTOM = 26; // keep off the edge of the TV
+constexpr float EDGE_X = 30, EDGE_TOP = 64, EDGE_BOTTOM = 26; // keep off the edge of the TV
 constexpr int MAX_ITEMS = 8;
 
 enum ItemType { ITEM_TURBO, ITEM_INK, ITEM_SPONGE, ITEM_TYPES };
@@ -35,7 +35,7 @@ struct Track
 	void drawSmall(float x, float y, float w, float h, Color c) const;
 };
 
-void drawItem(const Item &i);
+void drawItem(const Item &i, float size = 1);
 std::vector<Track> builtinTracks();
 
 namespace storage

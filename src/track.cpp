@@ -164,9 +164,10 @@ void Track::addItem(ItemType t, Vec p)
 	items.push_back({t, p, atan2f(d.y, d.x)});
 }
 
-void drawItem(const Item &it)
+void drawItem(const Item &it, float size)
 {
 	Xf xf;
+	xf.s = size;
 	xf.p = it.p;
 	xf.a = it.a;
 	if (it.type == ITEM_TURBO)
@@ -175,11 +176,11 @@ void drawItem(const Item &it)
 	else if (it.type == ITEM_INK)
 	{
 		const Color ink = {0x6E, 0x5A, 0xC8, 255};
-		disc(it.p, 13, ink);
+		disc(it.p, 13 * size, ink);
 		for (int k = 0; k < 6; k++)
-			disc(it.p + fromAngle(k * 1.05f + .3f) * (12 + (k % 3) * 2.5f), 4.2f + k % 3, ink);
-		disc(it.p + Vec(21, -9), 2.4f, ink);
-		disc(it.p + Vec(-19, 12), 2, ink);
+			disc(it.p + fromAngle(k * 1.05f + .3f) * ((12 + (k % 3) * 2.5f) * size), (4.2f + k % 3) * size, ink);
+		disc(it.p + Vec(21, -9) * size, 2.4f * size, ink);
+		disc(it.p + Vec(-19, 12) * size, 2 * size, ink);
 	}
 	else
 	{
@@ -188,7 +189,7 @@ void drawItem(const Item &it)
 		fillConvex(b, {0x5A, 0x40, 0x1C, 255}, xf);
 		stroke(b, Pen(body, 3, 5, .4f), xf);
 		for (Vec h : {Vec(-6, -2), Vec(1, 3), Vec(6, -3)})
-			disc(xf(h), 1.7f, body);
+			disc(xf(h), 1.7f * size, body);
 	}
 }
 

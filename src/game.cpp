@@ -7,7 +7,7 @@
 enum Id
 {
 	ID_RACE = 1, ID_PAINT, ID_HELP, ID_BACK, ID_PREV, ID_NEXT, ID_TURBO, ID_INK, ID_SPONGE, ID_UNDO, ID_NAME, ID_READY,
-	ID_LAPS, ID_COMPUTERS, ID_START, ID_AGAIN, ID_OTHER, ID_RESUME, ID_YES, ID_NO, ID_DELETE, ID_TRACK = 100
+	ID_LAPS, ID_COMPUTERS, ID_START, ID_AGAIN, ID_OTHER, ID_RESUME, ID_YES, ID_NO, ID_DELETE, ID_INFO, ID_TRACK = 100
 };
 constexpr int PER_PAGE = 6;
 
@@ -39,11 +39,11 @@ void Game::say(const std::string &s, float seconds) { message = s; messageTime =
 
 std::string Game::randomName()
 {
-	static const char *a[] = {"WILDE", "FLOTTE", "KRUMME", "SCHNELLE", "VERRÜCKTE", "LANGE", "MÜDE", "FRECHE", "RUNDE", "GEHEIME", "LUSTIGE", "KLEINE"};
+	static const char *a[] = {"WILDE", "FLOTTE", "KRUMME", "SCHNELLE", "VERRÜCKTE", "LANGE", "MÜDE", "FRECHE", "RUNDE", "GEHEIME", "LUSTIGE", "KLEINE", "LECKERE"};
 	static const char *b[] = {"NUDEL", "SCHNECKE", "WURST", "BANANE", "SCHLEIFE", "GURKE", "KATZE", "SOCKE", "WOLKE", "RAKETE", "KURVE", "TOMATE"};
 	for (int tries = 0;; tries++)
 	{
-		std::string n = std::string(a[rng.below(12)]) + " " + b[rng.below(12)];
+		std::string n = std::string(a[rng.below(sizeof(a) / sizeof(*a))]) + " " + b[rng.below(sizeof(b) / sizeof(*b))];
 		bool used = false;
 		for (auto &t : tracks) used = used || t.name == n;
 		if (!used || tries > 60) return n;
@@ -54,7 +54,7 @@ void Game::go(Screen s)
 {
 	screen = s;
 	shown = 0;
-	askQuit = paused = askDelete = missing = false;
+	askQuit = paused = askDelete = missing = info = needRelease = false;
 	painting = false;
 	focus = -1;
 	if (s != PAINT)
@@ -78,6 +78,11 @@ void Game::layout()
 	{
 		add(267, 262, 140, 52, "JA", ID_YES);
 		add(447, 262, 140, 52, "NEIN", ID_NO);
+		return;
+	}
+	if (info)
+	{
+		add(327, 352, 200, 46, "ALLES KLAR", ID_BACK);
 		return;
 	}
 	if (paused)
@@ -107,12 +112,12 @@ void Game::layout()
 		if ((page + 1) * PER_PAGE < (int)tracks.size()) add(780, 196, 40, 80, ">", ID_NEXT);
 		break;
 	case DECORATE:
-		add(36, 8, 104, 34, "TURBO", ID_TURBO);
-		add(148, 8, 100, 34, "TINTE", ID_INK);
-		add(256, 8, 136, 34, "SCHWAMM", ID_SPONGE);
-		add(400, 8, 92, 34, "WEG", ID_UNDO);
-		add(500, 8, 168, 34, "ANDERER NAME", ID_NAME);
-		add(690, 8, 128, 34, "FERTIG!", ID_READY);
+		add(36, 6, 124, 54, "TURBO", ID_TURBO);
+		add(172, 6, 124, 54, "TINTE", ID_INK);
+		add(308, 6, 124, 54, "SCHWAMM", ID_SPONGE);
+		add(462, 6, 196, 54, "ANDERER NAME", ID_NAME);
+		add(670, 6, 148, 54, "FERTIG!", ID_READY);
+		add(768, 70, 50, 34, "ZURÜCK", ID_UNDO); // drawn as an arrow
 		break;
 	case JOIN:
 		add(52, 404, 130, 48, "ZURÜCK", ID_BACK);
@@ -128,7 +133,10 @@ void Game::layout()
 		add(232, 398, 180, 50, "NOCHMAL", ID_AGAIN);
 		add(442, 398, 180, 50, "ANDERE", ID_OTHER);
 		break;
-	case PAINT: case RACE:
+	case PAINT:
+		add(774, 404, 36, 36, "i", ID_INFO);
+		break;
+	case RACE:
 		break;
 	}
 }
@@ -178,7 +186,7 @@ void Game::menuInput(Pad *pads)
 				{
 					Vec d = mid(i) - mid(focus);
 					float along = dot(d, dir), side = fabsf(cross(d, dir));
-					if (i != focus && along > 8 && along + side * 2.2f < bd)
+					if (i != focus && along > 8 && (screen != DECORATE || side < along) && along + side * 2.2f < bd)
 						bd = along + side * 2.2f, best = i;
 				}
 				return best;
@@ -201,6 +209,14 @@ void Game::back()
 	if (askQuit || askDelete)
 	{
 		askQuit = askDelete = false;
+		focus = -1;
+		layout();
+		return;
+	}
+	if (info)
+	{
+		info = false;
+		needRelease = true; // or the button that closed it would draw at once
 		focus = -1;
 		layout();
 		return;
@@ -267,6 +283,12 @@ void Game::activate(int id)
 	case ID_OTHER: if (screen == RACE) saveRecord(); go(SELECT); break;
 	case ID_RESUME: paused = missing = false; layout(); break;
 	case ID_DELETE: askDelete = true; layout(); focus = 1; break;
+	case ID_INFO:
+		info = true;
+		audio::loop(LOOP_CHALK, chalkVolume = 0);
+		layout();
+		focus = 0;
+		break;
 	case ID_NO: back(); break;
 	case ID_YES:
 		if (askQuit) quit = true;
@@ -353,6 +375,15 @@ void Game::updatePaint(float dt)
 	Vec c = padCursor; // stays where it was while the pointer is off the screen
 	float speed = 0;
 	bool hold = p.held & (BTN_A | BTN_B);
+	if (!hold) needRelease = false;
+	if (needRelease) hold = false;
+	const MenuButton &i = buttons[0];
+	focus = !painting && c.x > i.x - 6 && c.x < i.x + i.w + 6 && c.y > i.y - 6 && c.y < i.y + i.h + 6 ? 0 : -1;
+	if (focus == 0)
+	{
+		if (p.pressed & (BTN_A | BTN_B)) { activate(ID_INFO); return; }
+		hold = false;
+	}
 	if (!painting && hold && shown > .25f && ((p.pressed & (BTN_A | BTN_B)) || drawing.empty()))
 	{
 		painting = true;
@@ -388,7 +419,7 @@ void Game::updateDecorate()
 		audio::play(SND_CLICK);
 	}
 	Vec c = cursor();
-	if (!usedPointer || !p.pointing || c.y < EDGE_TOP)
+	if (!usedPointer || !p.pointing || c.y < EDGE_TOP || focus >= 0)
 		return;
 	if (p.pressed & BTN_A)
 	{
@@ -666,7 +697,7 @@ void Game::update(float dt, Pad *pads)
 		say("UPDATE GELADEN! ES GILT AB DEM NÄCHSTEN START", 6);
 	}
 	if (pad[master].pressed & BTN_HOME) { back(); return; }
-	if (askQuit || askDelete)
+	if (askQuit || askDelete || info)
 	{
 		if (pad[master].pressed & BTN_B) back();
 		else menuInput(pads);
@@ -758,7 +789,7 @@ void Game::drawStatic()
 		break;
 	case PAINT:
 		stroke(box(EDGE_X, EDGE_TOP, W - 2 * EDGE_X, H - EDGE_TOP - EDGE_BOTTOM, 16), Pen(fade(DIM, .6f), 2.4f, 4, 1.2f));
-		text("HALTE A UND MAL EINE RUNDE", W / 2, 22, 18, CHALK, 1);
+		text("HALTE A UND MAL EINE RUNDE", W / 2, 30, 18, CHALK, 1);
 		break;
 	case DECORATE:
 		draft.draw(doodleSeed(draft));
@@ -786,6 +817,58 @@ void Game::drawStatic()
 	}
 }
 
+// Explains the button under the pointer
+void Game::drawTip()
+{
+	if (screen != DECORATE || focus < 0 || focus >= (int)buttons.size())
+		return;
+	const MenuButton &b = buttons[focus];
+	const char *tip = "", *more = nullptr;
+	switch (b.id)
+	{
+	case ID_TURBO: tip = "WER DRÜBERFÄHRT, WIRD KURZ SCHNELLER."; break;
+	case ID_INK: tip = "WER DRÜBERFÄHRT, RUTSCHT AUS."; break;
+	case ID_SPONGE: tip = "STEHT IM WEG. WER DAGEGENFÄHRT, PRALLT AB."; break;
+	case ID_UNDO: tip = "NIMMT DAS LETZTE DING WIEDER WEG."; break;
+	case ID_NAME: tip = "GIBT DER STRECKE EINEN ANDEREN NAMEN."; break;
+	case ID_READY: tip = "SPEICHERT DIE STRECKE. DANN KÖNNT IHR FAHREN."; break;
+	}
+	if (b.id >= ID_TURBO && b.id <= ID_SPONGE)
+		more = "A: AUF DIE STRASSE SETZEN     B: WIEDER WEGNEHMEN";
+	float w = std::max(textWidth(tip, 14), more ? textWidth(more, 12) : 0) + 36, h = more ? 62 : 38;
+	float x = b.id == ID_UNDO ? b.x - 12 - w : clampf(b.x + b.w / 2 - w / 2, 36, W - 36 - w);
+	Line l = box(x, 70, w, h, 10);
+	fillConvex(l, {0x1A, 0x1E, 0x20, 255});
+	stroke(l, Pen(CAR_COLORS[1], 3, 5, .7f));
+	text(tip, x + w / 2, 82, 14, CHALK, 1);
+	if (more) text(more, x + w / 2, 109, 12, DIM, 1);
+}
+
+void Game::drawInfo()
+{
+	fillRect(-OVER_X, -OVER_Y, W + 2 * OVER_X, H + 2 * OVER_Y, {0, 0, 0, 150});
+	Line l = box(92, 62, 670, 352, 18);
+	fillConvex(l, BOARD);
+	stroke(l, Pen(CHALK, 4, 6, 1));
+	text("SO MALST DU EINE STRECKE", W / 2, 84, 24, CAR_COLORS[0], 1);
+	static const char *lines[] = {
+		"HALTE A GEDRÜCKT UND MAL EINE RUNDE AUF DIE TAFEL.",
+		"KOMM WIEDER ZUM KREIS AM START ZURÜCK, DANN IST SIE FERTIG.",
+		"MAL SCHÖN GROSS. GANZ ENGE KURVEN KLAPPEN NICHT.",
+		"DIE STRASSE DARF SICH AUCH KREUZEN.",
+		"DANACH KANNST DU DAS HIER DRAUFSETZEN:",
+	};
+	for (int i = 0; i < 5; i++)
+		text(lines[i], W / 2, 130 + i * 29, 14, CHALK, 1);
+	static const char *names[] = {"TURBO", "TINTE", "SCHWAMM"};
+	for (int i = 0; i < ITEM_TYPES; i++)
+	{
+		drawItem({(ItemType)i, {202.f + i * 180, 298}, 0});
+		text(names[i], 232 + i * 180, 291, 14);
+	}
+	text("HOME: ZURÜCK ZUM MENÜ", W / 2, 328, 11, DIM, 1);
+}
+
 void Game::drawButtons()
 {
 	for (size_t i = 0; i < buttons.size(); i++)
@@ -799,8 +882,34 @@ void Game::drawButtons()
 			if (hot) stroke(box(b.x - 5, b.y - 5, b.w + 10, b.h + 10, 13), Pen(c, 4.6f, b.id, 1));
 			continue;
 		}
+		if (b.id == ID_INFO)
+		{
+			if (painting) continue;
+			Vec m(b.x + b.w / 2, b.y + b.h / 2);
+			disc(m, b.w / 2, BOARD);
+			stroke(circle(m, b.w / 2), Pen(c, hot ? 4.4f : 2.8f, 3, .6f));
+			disc(m + Vec(0, -8), 2.4f, c);
+			stroke({m + Vec(0, -2), m + Vec(0, 9)}, Pen(c, 3.6f, 3, .2f));
+			continue;
+		}
+		if (b.id == ID_UNDO)
+		{
+			if (draft.items.empty() && !hot) c = DIM;
+			Line l = box(b.x, b.y, b.w, b.h, 10);
+			fillConvex(l, BOARD); // the road may be under it
+			stroke(l, Pen(c, hot ? 4.4f : 2.8f, 3, .9f));
+			Xf x; x.p = {b.x + b.w / 2, b.y + b.h / 2};
+			strokes(path("M-12,-4L4,-4Q13,-4 13,3Q13,10 4,10L-4,10M-5,-11L-12,-4L-5,3"), Pen(c, 3.2f, 4, .4f), x);
+			continue;
+		}
 		if (on) fillConvex(box(b.x, b.y, b.w, b.h, 10), {0x1C, 0x4A, 0x5A, 255});
 		stroke(box(b.x, b.y, b.w, b.h, 10), Pen(c, hot ? 4.4f : 2.8f, (int)i + 2, .9f));
+		if (b.id >= ID_TURBO && b.id <= ID_SPONGE)
+		{
+			text(b.label.c_str(), b.x + b.w / 2, b.y + 8, 14, c, 1);
+			drawItem({(ItemType)(b.id - ID_TURBO), {b.x + b.w / 2, b.y + 38}, 0}, .72f);
+			continue;
+		}
 		float size = std::min(b.h * .40f, 21.f);
 		float w = textWidth(b.label.c_str(), size);
 		if (w > b.w - 22) size *= (b.w - 22) / w;
@@ -860,7 +969,7 @@ void Game::draw()
 	case DECORATE:
 	{
 		Vec c = cursor();
-		if (usedPointer && pad[master].pointing && c.y > EDGE_TOP)
+		if (usedPointer && pad[master].pointing && c.y > EDGE_TOP && focus < 0)
 		{
 			int i = 0;
 			draft.distance(c, &i);
@@ -964,7 +1073,9 @@ void Game::draw()
 		stroke(l, Pen(CHALK, 4, 6, 1));
 		text(askQuit ? "SPIEL BEENDEN?" : askDelete ? "STRECKE LÖSCHEN?" : missing ? "FERNBEDIENUNG WEG?" : "PAUSE", W / 2, paused ? 134 : 180, 24, CHALK, 1);
 	}
+	if (info) drawInfo();
 	drawButtons();
+	drawTip();
 	if (messageTime > 0)
 	{
 		float size = 17, w = textWidth(message.c_str(), size);
