@@ -592,6 +592,9 @@ static void testPlay()
 	d.frame();
 	d.press(BTN_DOWN);
 	for (int i = 0; i < 6; i++) d.press(BTN_RIGHT);
+	d.press(BTN_DOWN);
+	CHECK(d.g.buttons[d.g.focus].label == "ZURÜCK");
+	d.press(BTN_UP);
 	d.press(BTN_A);
 	CHECK(d.g.screen == Game::JOIN);
 	storage::remove(d.g.tracks.back());

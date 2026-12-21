@@ -112,12 +112,12 @@ void Game::layout()
 		if ((page + 1) * PER_PAGE < (int)tracks.size()) add(780, 196, 40, 80, ">", ID_NEXT);
 		break;
 	case DECORATE:
-		add(36, 6, 124, 54, "TURBO", ID_TURBO);
-		add(172, 6, 124, 54, "TINTE", ID_INK);
-		add(308, 6, 124, 54, "SCHWAMM", ID_SPONGE);
-		add(462, 6, 196, 54, "ANDERER NAME", ID_NAME);
-		add(670, 6, 148, 54, "FERTIG!", ID_READY);
-		add(768, 70, 50, 34, "ZURÜCK", ID_UNDO); // drawn as an arrow
+		add(36, 8, 118, 34, "TURBO", ID_TURBO);
+		add(162, 8, 118, 34, "TINTE", ID_INK);
+		add(288, 8, 144, 34, "SCHWAMM", ID_SPONGE);
+		add(462, 8, 196, 34, "ANDERER NAME", ID_NAME);
+		add(670, 8, 148, 34, "FERTIG!", ID_READY);
+		add(768, 50, 50, 34, "ZURÜCK", ID_UNDO); // drawn as an arrow
 		break;
 	case JOIN:
 		add(52, 404, 130, 48, "ZURÜCK", ID_BACK);
@@ -186,7 +186,7 @@ void Game::menuInput(Pad *pads)
 				{
 					Vec d = mid(i) - mid(focus);
 					float along = dot(d, dir), side = fabsf(cross(d, dir));
-					if (i != focus && along > 8 && (screen != DECORATE || side < along) && along + side * 2.2f < bd)
+					if (i != focus && along > 8 && (screen != DECORATE || !dir.x || side < 20) && along + side * 2.2f < bd)
 						bd = along + side * 2.2f, best = i;
 				}
 				return best;
@@ -789,7 +789,7 @@ void Game::drawStatic()
 		break;
 	case PAINT:
 		stroke(box(EDGE_X, EDGE_TOP, W - 2 * EDGE_X, H - EDGE_TOP - EDGE_BOTTOM, 16), Pen(fade(DIM, .6f), 2.4f, 4, 1.2f));
-		text("HALTE A UND MAL EINE RUNDE", W / 2, 30, 18, CHALK, 1);
+		text("HALTE A UND MAL EINE RUNDE", W / 2, 22, 18, CHALK, 1);
 		break;
 	case DECORATE:
 		draft.draw(doodleSeed(draft));
@@ -837,11 +837,11 @@ void Game::drawTip()
 		more = "A: AUF DIE STRASSE SETZEN     B: WIEDER WEGNEHMEN";
 	float w = std::max(textWidth(tip, 14), more ? textWidth(more, 12) : 0) + 36, h = more ? 62 : 38;
 	float x = b.id == ID_UNDO ? b.x - 12 - w : clampf(b.x + b.w / 2 - w / 2, 36, W - 36 - w);
-	Line l = box(x, 70, w, h, 10);
+	Line l = box(x, 50, w, h, 10);
 	fillConvex(l, {0x1A, 0x1E, 0x20, 255});
 	stroke(l, Pen(CAR_COLORS[1], 3, 5, .7f));
-	text(tip, x + w / 2, 82, 14, CHALK, 1);
-	if (more) text(more, x + w / 2, 109, 12, DIM, 1);
+	text(tip, x + w / 2, 62, 14, CHALK, 1);
+	if (more) text(more, x + w / 2, 89, 12, DIM, 1);
 }
 
 void Game::drawInfo()
@@ -906,8 +906,8 @@ void Game::drawButtons()
 		stroke(box(b.x, b.y, b.w, b.h, 10), Pen(c, hot ? 4.4f : 2.8f, (int)i + 2, .9f));
 		if (b.id >= ID_TURBO && b.id <= ID_SPONGE)
 		{
-			text(b.label.c_str(), b.x + b.w / 2, b.y + 8, 14, c, 1);
-			drawItem({(ItemType)(b.id - ID_TURBO), {b.x + b.w / 2, b.y + 38}, 0}, .72f);
+			drawItem({(ItemType)(b.id - ID_TURBO), {b.x + 25, b.y + b.h / 2}, 0}, .72f);
+			text(b.label.c_str(), b.x + 46 + (b.w - 58) / 2, b.y + (b.h - 14) / 2, 14, c, 1);
 			continue;
 		}
 		float size = std::min(b.h * .40f, 21.f);

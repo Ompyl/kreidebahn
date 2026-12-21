@@ -2,7 +2,7 @@
 #include "draw.h"
 
 constexpr float HALF = 27, SPACING = 8; // half road width, distance of the centre points
-constexpr float EDGE_X = 30, EDGE_TOP = 64, EDGE_BOTTOM = 26; // keep off the edge of the TV
+constexpr float EDGE_X = 30, EDGE_TOP = 48, EDGE_BOTTOM = 26; // keep off the edge of the TV
 constexpr int MAX_ITEMS = 8;
 
 enum ItemType { ITEM_TURBO, ITEM_INK, ITEM_SPONGE, ITEM_TYPES };

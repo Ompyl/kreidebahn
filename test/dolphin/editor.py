@@ -69,10 +69,10 @@ try:
     for i in range(132):
         pads.stick[0] = at(i / 120 * 2 * math.pi); wait(.05)
     pads.buttons[0].clear(); wait(1.5)
-    point(370, 33); look("sponge"); press("a")
+    point(360, 25); look("sponge"); press("a")
     point(427, 360); press("a"); look("placed")
-    point(793, 87); look("undo"); press("a"); wait(.3); look("undone")
-    point(744, 33); look("ready"); press("a"); wait(1); look("join")
+    point(780, 70); look("undo"); press("a"); wait(.3); look("undone")
+    point(735, 25); look("ready"); press("a"); wait(1); look("join")
 finally:
     if p.poll() is None:
         p.terminate(); p.wait()
